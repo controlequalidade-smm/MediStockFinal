@@ -1,0 +1,307 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================
+   MediStock - Design System
+   Sociedade Médica de Moçambique
+   ============================================ */
+
+@layer base {
+  :root {
+    /* =============================================
+       SMMed Brand Color System
+       Primary: Deep Red from logo
+       Secondary: Lighter coral red
+       Accent: Vibrant coral for highlights
+       ============================================= */
+
+    /* Core backgrounds */
+    --background: 0 0% 98%;
+    --foreground: 0 0% 12%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 12%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 12%;
+
+    /* Primary - SMMed Deep Red (from logo darker tone) */
+    --primary: 356 72% 45%;
+    --primary-foreground: 0 0% 100%;
+
+    /* Secondary - Warm gray for secondary elements */
+    --secondary: 0 5% 94%;
+    --secondary-foreground: 0 0% 20%;
+
+    /* Muted - Subtle backgrounds */
+    --muted: 0 5% 96%;
+    --muted-foreground: 0 5% 40%;
+
+    /* Accent - Coral red from logo lighter shade */
+    --accent: 8 78% 55%;
+    --accent-foreground: 0 0% 100%;
+
+    /* Destructive - Deep red for errors/critical */
+    --destructive: 0 84% 38%;
+    --destructive-foreground: 0 0% 100%;
+
+    /* Success - Green for positive states */
+    --success: 142 71% 42%;
+    --success-foreground: 0 0% 100%;
+
+    /* Warning - Amber for attention states */
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 10%;
+
+    /* Info - Blue for informational states */
+    --info: 210 90% 50%;
+    --info-foreground: 0 0% 100%;
+
+    /* Borders and inputs */
+    --border: 0 5% 88%;
+    --input: 0 5% 88%;
+    --ring: 356 72% 45%;
+
+    --radius: 0.5rem;
+
+    /* Sidebar - Light warm tone with red accents */
+    --sidebar-background: 0 5% 97%;
+    --sidebar-foreground: 0 0% 20%;
+    --sidebar-primary: 356 72% 45%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 0 5% 92%;
+    --sidebar-accent-foreground: 0 0% 20%;
+    --sidebar-border: 0 5% 88%;
+    --sidebar-ring: 356 72% 45%;
+
+    /* Chart colors for dashboards and reports */
+    --chart-1: 356 72% 45%;
+    --chart-2: 8 78% 55%;
+    --chart-3: 142 71% 42%;
+    --chart-4: 38 92% 50%;
+    --chart-5: 210 90% 50%;
+
+    /* Status colors for stock management */
+    --status-valid: 142 71% 42%;
+    --status-expiring: 38 92% 50%;
+    --status-expired: 0 84% 45%;
+    --status-pending: 356 72% 52%;
+    --status-confirmed: 142 71% 42%;
+    --status-rejected: 0 84% 45%;
+  }
+
+  .dark {
+    --background: 0 0% 5%;
+    --foreground: 0 0% 98%;
+
+    --card: 0 0% 8%;
+    --card-foreground: 0 0% 98%;
+
+    --popover: 0 0% 8%;
+    --popover-foreground: 0 0% 98%;
+
+    --primary: 356 72% 52%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 0 0% 14%;
+    --secondary-foreground: 0 0% 98%;
+
+    --muted: 0 0% 14%;
+    --muted-foreground: 0 5% 60%;
+
+    --accent: 8 78% 58%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 70% 40%;
+    --destructive-foreground: 0 0% 98%;
+
+    --success: 142 71% 35%;
+    --success-foreground: 0 0% 100%;
+
+    --warning: 38 92% 42%;
+    --warning-foreground: 0 0% 10%;
+
+    --info: 210 90% 55%;
+    --info-foreground: 0 0% 100%;
+
+    --border: 0 0% 16%;
+    --input: 0 0% 16%;
+    --ring: 356 72% 52%;
+
+    --sidebar-background: 0 0% 12%;
+    --sidebar-foreground: 0 0% 92%;
+    --sidebar-primary: 356 72% 52%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 0 0% 18%;
+    --sidebar-accent-foreground: 0 0% 92%;
+    --sidebar-border: 0 0% 20%;
+    --sidebar-ring: 356 72% 52%;
+
+    --chart-1: 356 72% 52%;
+    --chart-2: 8 78% 58%;
+    --chart-3: 142 71% 40%;
+    --chart-4: 38 92% 45%;
+    --chart-5: 210 90% 55%;
+
+    --status-valid: 142 71% 35%;
+    --status-expiring: 38 92% 42%;
+    --status-expired: 0 70% 42%;
+    --status-pending: 356 72% 52%;
+    --status-confirmed: 142 71% 35%;
+    --status-rejected: 0 70% 42%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-muted/50;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-muted-foreground/30 rounded-full;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-muted-foreground/50;
+  }
+}
+
+@layer components {
+  /* Status badges */
+  .status-valid {
+    @apply bg-success/10 text-success border-success/30;
+  }
+
+  .status-expiring {
+    @apply bg-warning/10 text-warning border-warning/30;
+  }
+
+  .status-expired {
+    @apply bg-destructive/10 text-destructive border-destructive/30;
+  }
+
+  .status-pending {
+    @apply bg-primary/10 text-primary border-primary/30;
+  }
+
+  .status-confirmed {
+    @apply bg-success/10 text-success border-success/30;
+  }
+
+  .status-rejected {
+    @apply bg-destructive/10 text-destructive border-destructive/30;
+  }
+
+  /* Card hover effect */
+  .card-interactive {
+    @apply transition-all duration-200 hover:shadow-md hover:border-primary/20;
+  }
+
+  /* Table row hover */
+  .table-row-interactive {
+    @apply transition-colors hover:bg-muted/50;
+  }
+
+  /* Loading shimmer */
+  .shimmer {
+    @apply animate-pulse bg-muted rounded;
+  }
+
+  /* Page header */
+  .page-header {
+    @apply mb-6;
+  }
+
+  .page-title {
+    @apply text-2xl font-bold tracking-tight text-foreground;
+  }
+
+  .page-description {
+    @apply text-muted-foreground mt-1;
+  }
+
+  /* Stats card */
+  .stat-card {
+    @apply p-4 rounded-lg border bg-card;
+  }
+
+  .stat-value {
+    @apply text-2xl font-bold;
+  }
+
+  .stat-label {
+    @apply text-sm text-muted-foreground;
+  }
+
+  /* Alert card for stock alerts */
+  .alert-card {
+    @apply p-4 rounded-lg border-l-4;
+  }
+
+  .alert-card-warning {
+    @apply alert-card border-l-warning bg-warning/5;
+  }
+
+  .alert-card-error {
+    @apply alert-card border-l-destructive bg-destructive/5;
+  }
+
+  .alert-card-info {
+    @apply alert-card border-l-primary bg-primary/5;
+  }
+}
+
+@layer utilities {
+  /* Text utilities */
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  /* Fade animations */
+  .fade-in {
+    animation: fadeIn 0.2s ease-in-out;
+  }
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Slide animations */
+  .slide-in-right {
+    animation: slideInRight 0.2s ease-out;
+  }
+
+  @keyframes slideInRight {
+    from {
+      opacity: 0;
+      transform: translateX(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+}

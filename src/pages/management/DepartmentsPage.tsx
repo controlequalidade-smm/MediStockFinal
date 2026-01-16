@@ -1,0 +1,374 @@
+// ============================================
+// MediStock - Página de Gestão de Departamentos
+// Integrado com Supabase
+// ============================================
+
+import { useState, useEffect } from 'react';
+import { Plus, Search, Edit, Trash2, Building2, Warehouse } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { toast } from '@/hooks/use-toast';
+import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
+
+interface Department {
+  id: string;
+  name: string;
+  description: string | null;
+  manager_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+interface DepartmentFormData {
+  name: string;
+  description: string;
+}
+
+const emptyForm: DepartmentFormData = {
+  name: '',
+  description: '',
+};
+
+export default function DepartmentsPage() {
+  const { hasRole } = useAuth();
+  const [departments, setDepartments] = useState<Department[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [selectedDepartment, setSelectedDepartment] = useState<Department | null>(null);
+  const [formData, setFormData] = useState<DepartmentFormData>(emptyForm);
+
+  const canManage = hasRole(['super_admin', 'admin']);
+
+  // Load departments from Supabase
+  useEffect(() => {
+    loadDepartments();
+  }, []);
+
+  async function loadDepartments() {
+    setIsLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('departments')
+        .select('*')
+        .order('name');
+
+      if (error) throw error;
+      setDepartments(data || []);
+    } catch (error) {
+      console.error('Error loading departments:', error);
+      toast({
+        title: 'Erro',
+        description: 'Não foi possível carregar os departamentos.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  const filteredDepartments = departments.filter((dept) =>
+    dept.name.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const handleCreate = () => {
+    setSelectedDepartment(null);
+    setFormData(emptyForm);
+    setIsDialogOpen(true);
+  };
+
+  const handleEdit = (department: Department) => {
+    setSelectedDepartment(department);
+    setFormData({
+      name: department.name,
+      description: department.description || '',
+    });
+    setIsDialogOpen(true);
+  };
+
+  const handleDelete = (department: Department) => {
+    setSelectedDepartment(department);
+    setIsDeleteDialogOpen(true);
+  };
+
+  const confirmDelete = async () => {
+    if (!selectedDepartment) return;
+
+    try {
+      const { error } = await supabase
+        .from('departments')
+        .delete()
+        .eq('id', selectedDepartment.id);
+
+      if (error) throw error;
+
+      setDepartments(departments.filter((d) => d.id !== selectedDepartment.id));
+      toast({
+        title: 'Departamento removido',
+        description: `${selectedDepartment.name} foi removido com sucesso.`,
+      });
+    } catch (error) {
+      console.error('Error deleting department:', error);
+      toast({
+        title: 'Erro',
+        description: 'Não foi possível remover o departamento.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsDeleteDialogOpen(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    try {
+      if (selectedDepartment) {
+        // Update
+        const { data, error } = await supabase
+          .from('departments')
+          .update({
+            name: formData.name,
+            description: formData.description || null,
+          })
+          .eq('id', selectedDepartment.id)
+          .select()
+          .single();
+
+        if (error) throw error;
+
+        setDepartments(departments.map((d) => 
+          d.id === selectedDepartment.id ? data : d
+        ));
+        toast({
+          title: 'Departamento actualizado',
+          description: `${formData.name} foi actualizado com sucesso.`,
+        });
+      } else {
+        // Create
+        const { data, error } = await supabase
+          .from('departments')
+          .insert({
+            name: formData.name,
+            description: formData.description || null,
+          })
+          .select()
+          .single();
+
+        if (error) throw error;
+
+        setDepartments([...departments, data]);
+        toast({
+          title: 'Departamento criado',
+          description: `${formData.name} foi adicionado com sucesso.`,
+        });
+      }
+      
+      setIsDialogOpen(false);
+      setFormData(emptyForm);
+    } catch (error) {
+      console.error('Error saving department:', error);
+      toast({
+        title: 'Erro',
+        description: 'Não foi possível guardar o departamento.',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">Departamentos</h1>
+          <p className="text-muted-foreground">Gestão de departamentos</p>
+        </div>
+        {canManage && (
+          <Button onClick={handleCreate} className="gap-2">
+            <Plus className="h-4 w-4" />
+            Novo Departamento
+          </Button>
+        )}
+      </div>
+
+      {/* Filters */}
+      <Card>
+        <CardContent className="pt-6">
+          <div className="relative max-w-md">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Pesquisar departamentos..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-9"
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Departments Table */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Building2 className="h-5 w-5" />
+            Departamentos ({departments.length})
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Nome</TableHead>
+                  <TableHead>Descrição</TableHead>
+                  <TableHead>Criado em</TableHead>
+                  {canManage && <TableHead className="text-right">Acções</TableHead>}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {isLoading ? (
+                  <TableRow>
+                    <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
+                      A carregar...
+                    </TableCell>
+                  </TableRow>
+                ) : filteredDepartments.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
+                      Nenhum departamento encontrado
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  filteredDepartments.map((department) => (
+                    <TableRow key={department.id}>
+                      <TableCell className="font-medium">
+                        <div className="flex items-center gap-2">
+                          <Building2 className="h-4 w-4 text-muted-foreground" />
+                          {department.name}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {department.description || '-'}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {new Date(department.created_at).toLocaleDateString('pt-MZ')}
+                      </TableCell>
+                      {canManage && (
+                        <TableCell className="text-right">
+                          <div className="flex justify-end gap-2">
+                            <Button variant="ghost" size="icon" onClick={() => handleEdit(department)}>
+                              <Edit className="h-4 w-4" />
+                            </Button>
+                            <Button variant="ghost" size="icon" onClick={() => handleDelete(department)}>
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      )}
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Create/Edit Dialog */}
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>{selectedDepartment ? 'Editar Departamento' : 'Novo Departamento'}</DialogTitle>
+            <DialogDescription>
+              {selectedDepartment ? 'Actualize os dados do departamento' : 'Preencha os dados do novo departamento'}
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSubmit}>
+            <div className="grid gap-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="name">Nome *</Label>
+                <Input
+                  id="name"
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  placeholder="Nome do departamento"
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="description">Descrição</Label>
+                <Textarea
+                  id="description"
+                  value={formData.description}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  placeholder="Descrição do departamento"
+                  rows={2}
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
+                Cancelar
+              </Button>
+              <Button type="submit">
+                {selectedDepartment ? 'Guardar' : 'Criar'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation */}
+      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remover Departamento</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem a certeza que deseja remover "{selectedDepartment?.name}"? 
+              Esta acção não pode ser revertida.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Remover
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}

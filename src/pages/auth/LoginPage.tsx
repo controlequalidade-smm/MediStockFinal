@@ -17,6 +17,7 @@ import logo from '@/assets/logo.png';
 export default function LoginPage() {
   const navigate = useNavigate();
   const { login, signup, error, clearError, isLoading } = useAuth();
+  const allowSignup = import.meta.env.VITE_ENABLE_SIGNUP === 'true';
   
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -71,10 +72,12 @@ export default function LoginPage() {
         <Card className="shadow-xl border-0">
           <Tabs defaultValue="login" className="w-full">
             <CardHeader className="space-y-1 pb-2">
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="login">Entrar</TabsTrigger>
-                <TabsTrigger value="signup">Criar Conta</TabsTrigger>
-              </TabsList>
+              {allowSignup && (
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="login">Entrar</TabsTrigger>
+                  <TabsTrigger value="signup">Criar Conta</TabsTrigger>
+                </TabsList>
+              )}
             </CardHeader>
             
             <CardContent>
@@ -144,99 +147,101 @@ export default function LoginPage() {
                 </form>
               </TabsContent>
 
-              <TabsContent value="signup" className="mt-0">
-                <CardDescription className="text-center mb-4">
-                  Crie uma nova conta para começar
-                </CardDescription>
-                <form onSubmit={handleSignup} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-name">Nome Completo</Label>
-                    <div className="relative">
-                      <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="signup-name"
-                        type="text"
-                        placeholder="O seu nome completo"
-                        value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
-                        disabled={isLoading}
-                        required
-                        autoComplete="name"
-                        className="pl-10"
-                      />
+              {allowSignup && (
+                <TabsContent value="signup" className="mt-0">
+                  <CardDescription className="text-center mb-4">
+                    Crie uma nova conta para começar
+                  </CardDescription>
+                  <form onSubmit={handleSignup} className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="signup-name">Nome Completo</Label>
+                      <div className="relative">
+                        <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          id="signup-name"
+                          type="text"
+                          placeholder="O seu nome completo"
+                          value={fullName}
+                          onChange={(e) => setFullName(e.target.value)}
+                          disabled={isLoading}
+                          required
+                          autoComplete="name"
+                          className="pl-10"
+                        />
+                      </div>
                     </div>
-                  </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-email">Email</Label>
-                    <div className="relative">
-                      <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="signup-email"
-                        type="email"
-                        placeholder="seu@email.com"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        disabled={isLoading}
-                        required
-                        autoComplete="email"
-                        className="pl-10"
-                      />
+                    <div className="space-y-2">
+                      <Label htmlFor="signup-email">Email</Label>
+                      <div className="relative">
+                        <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          id="signup-email"
+                          type="email"
+                          placeholder="seu@email.com"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          disabled={isLoading}
+                          required
+                          autoComplete="email"
+                          className="pl-10"
+                        />
+                      </div>
                     </div>
-                  </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-password">Password</Label>
-                    <div className="relative">
-                      <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="signup-password"
-                        type="password"
-                        placeholder="Mínimo 6 caracteres"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        disabled={isLoading}
-                        required
-                        autoComplete="new-password"
-                        className="pl-10"
-                      />
+                    <div className="space-y-2">
+                      <Label htmlFor="signup-password">Password</Label>
+                      <div className="relative">
+                        <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          id="signup-password"
+                          type="password"
+                          placeholder="Mínimo 6 caracteres"
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          disabled={isLoading}
+                          required
+                          autoComplete="new-password"
+                          className="pl-10"
+                        />
+                      </div>
                     </div>
-                  </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-confirm-password">Confirmar Password</Label>
-                    <div className="relative">
-                      <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="signup-confirm-password"
-                        type="password"
-                        placeholder="Repita a password"
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        disabled={isLoading}
-                        required
-                        autoComplete="new-password"
-                        className="pl-10"
-                      />
+                    <div className="space-y-2">
+                      <Label htmlFor="signup-confirm-password">Confirmar Password</Label>
+                      <div className="relative">
+                        <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          id="signup-confirm-password"
+                          type="password"
+                          placeholder="Repita a password"
+                          value={confirmPassword}
+                          onChange={(e) => setConfirmPassword(e.target.value)}
+                          disabled={isLoading}
+                          required
+                          autoComplete="new-password"
+                          className="pl-10"
+                        />
+                      </div>
                     </div>
-                  </div>
 
-                  <Button 
-                    type="submit" 
-                    className="w-full" 
-                    disabled={isLoading || !email || !password || !fullName || !confirmPassword}
-                  >
-                    {isLoading ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        A criar conta...
-                      </>
-                    ) : (
-                      'Criar Conta'
-                    )}
-                  </Button>
-                </form>
-              </TabsContent>
+                    <Button 
+                      type="submit" 
+                      className="w-full" 
+                      disabled={isLoading || !email || !password || !fullName || !confirmPassword}
+                    >
+                      {isLoading ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          A criar conta...
+                        </>
+                      ) : (
+                        'Criar Conta'
+                      )}
+                    </Button>
+                  </form>
+                </TabsContent>
+              )}
             </CardContent>
           </Tabs>
         </Card>

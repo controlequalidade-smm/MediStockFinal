@@ -70,7 +70,7 @@ export default function CategoriesPage() {
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
   const [formData, setFormData] = useState<CategoryFormData>(emptyForm);
 
-  const canManage = hasRole(['super_admin', 'admin', 'manager']);
+  const canManage = hasRole(['super_admin', 'admin']);
 
   // Load categories from Supabase
   useEffect(() => {

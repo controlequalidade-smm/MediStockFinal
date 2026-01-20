@@ -217,7 +217,7 @@ export default function RequisitionDetailPage() {
   const totalDelivered = requisition.items.reduce((sum, i) => sum + (i.delivered_quantity ?? 0), 0);
 
   const canApprove = (requisition.status === 'submitted' || requisition.status === 'draft') && 
-                     (isAdminUser || hasRole(['manager']));
+                     (isAdminUser || hasRole(['pharmacy_manager']));
 
   return (
     <div className="space-y-6">

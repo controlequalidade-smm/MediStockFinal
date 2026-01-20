@@ -51,6 +51,7 @@ const MOVEMENT_TYPE_LABELS: Record<MovementType, { label: string; isEntry: boole
   transfer_out: { label: 'Transf. Saída', isEntry: false, color: 'warning' },
   transfer_in: { label: 'Transf. Entrada', isEntry: true, color: 'success' },
   transfer_reversal: { label: 'Transf. Devolvida', isEntry: true, color: 'warning' },
+  sale: { label: 'Venda', isEntry: false, color: 'destructive' },
 };
 
 interface Department {
@@ -191,6 +192,7 @@ export default function MovementsPage() {
                   <SelectItem value="adjustment_negative">Ajuste (-)</SelectItem>
                   <SelectItem value="transfer_out">Transf. Saída</SelectItem>
                   <SelectItem value="transfer_in">Transf. Entrada</SelectItem>
+                  <SelectItem value="sale">Venda</SelectItem>
                 </SelectContent>
               </Select>
             </div>

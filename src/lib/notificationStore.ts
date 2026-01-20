@@ -3,6 +3,7 @@
 // TODOS os IDs são UUID strings
 // ============================================
 
+import { supabase } from '@/integrations/supabase/client';
 import { User } from '@/types';
 
 export type NotificationType = 'alert' | 'info' | 'warning' | 'success';
@@ -19,50 +20,59 @@ export interface Notification {
   target_department_id?: string | null;
 }
 
-// Notificações persistentes (manuais)
-let manualNotifications: Notification[] = [];
+export async function addManualNotification(
+  notification: Omit<Notification, 'id' | 'read' | 'created_at'>
+): Promise<Notification> {
+  const { data, error } = await supabase
+    .from('notifications')
+    .insert({
+      type: notification.type,
+      title: notification.title,
+      message: notification.message,
+      link: notification.link ?? null,
+      target_roles: notification.target_roles ?? null,
+      target_department_id: notification.target_department_id ?? null,
+      read: false,
+    })
+    .select()
+    .single();
 
-// Adicionar notificação manual
-export function addManualNotification(notification: Omit<Notification, 'id' | 'read' | 'created_at'>): Notification {
-  const newNotification: Notification = {
-    ...notification,
-    id: crypto.randomUUID(),
-    read: false,
-    created_at: new Date(),
+  if (error) throw error;
+
+  return {
+    id: data.id,
+    type: data.type as NotificationType,
+    title: data.title,
+    message: data.message,
+    link: data.link ?? undefined,
+    read: data.read,
+    created_at: new Date(data.created_at),
+    target_roles: data.target_roles ?? undefined,
+    target_department_id: data.target_department_id ?? undefined,
   };
-  manualNotifications.unshift(newNotification);
-  
-  // Manter apenas as últimas 50 notificações manuais
-  if (manualNotifications.length > 50) {
-    manualNotifications = manualNotifications.slice(0, 50);
-  }
-  
-  return newNotification;
 }
 
-// Notificação específica para requisição submetida
-export function notifyRequisitionSubmitted(
+export async function notifyRequisitionSubmitted(
   requisitionId: string,
   departmentName: string,
   itemCount: number,
   requesterName: string
-): Notification {
+): Promise<Notification> {
   return addManualNotification({
     type: 'info',
     title: 'Nova Requisição Submetida',
     message: `Requisição de ${departmentName} com ${itemCount} item(ns) submetida por ${requesterName}`,
     link: `/requisitions/${requisitionId}`,
-    target_roles: ['super_admin', 'admin', 'manager', 'pharmacy_technician'],
+    target_roles: ['super_admin', 'admin', 'manager', 'pharmacy_manager', 'pharmacy_technician'],
     target_department_id: null,
   });
 }
 
-// Notificação para requisição aprovada
-export function notifyRequisitionApproved(
+export async function notifyRequisitionApproved(
   requisitionId: string,
   departmentId: string,
   approverName: string
-): Notification {
+): Promise<Notification> {
   return addManualNotification({
     type: 'success',
     title: 'Requisição Aprovada',
@@ -72,13 +82,12 @@ export function notifyRequisitionApproved(
   });
 }
 
-// Notificação para requisição rejeitada
-export function notifyRequisitionRejected(
+export async function notifyRequisitionRejected(
   requisitionId: string,
   departmentId: string,
   rejectorName: string,
   reason: string
-): Notification {
+): Promise<Notification> {
   return addManualNotification({
     type: 'alert',
     title: 'Requisição Rejeitada',
@@ -88,74 +97,90 @@ export function notifyRequisitionRejected(
   });
 }
 
-// Helper to check if user is admin
 function isAdminUser(user: User | null): boolean {
-  return user?.role === 'super_admin' || user?.role === 'admin' || user?.role === 'manager';
+  return user?.role === 'super_admin' || user?.role === 'admin';
 }
 
-// Filtrar notificações manuais por utilizador
-function getFilteredManualNotifications(user: User | null): Notification[] {
+async function getFilteredManualNotifications(user: User | null): Promise<Notification[]> {
   if (!user) return [];
-  
-  return manualNotifications.filter(n => {
-    // Se tem target_roles, verificar se o utilizador tem um desses roles
+
+  const { data, error } = await supabase
+    .from('notifications')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error) throw error;
+
+  const notifications = (data || []).map(n => ({
+    id: n.id,
+    type: n.type as NotificationType,
+    title: n.title,
+    message: n.message,
+    link: n.link ?? undefined,
+    read: n.read,
+    created_at: new Date(n.created_at),
+    target_roles: n.target_roles ?? undefined,
+    target_department_id: n.target_department_id ?? undefined,
+  }));
+
+  return notifications.filter(n => {
     if (n.target_roles && n.target_roles.length > 0) {
       if (!n.target_roles.includes(user.role)) {
         return false;
       }
     }
-    
-    // Se tem target_department_id específico, verificar se é um dos departamentos do utilizador
+
     if (n.target_department_id !== undefined && n.target_department_id !== null) {
       if (!user.department_ids.includes(n.target_department_id) && !isAdminUser(user)) {
         return false;
       }
     }
-    
+
     return true;
   });
 }
 
-// Generate notifications based on system state and user department
-export function generateSystemNotifications(user: User | null): Notification[] {
-  const generated: Notification[] = [];
-  
-  // Por agora, retornar vazio - as notificações serão geradas quando os dados vierem do Supabase
-  // Esta função será refatorada para usar queries do Supabase
-  
-  return generated;
+export async function generateSystemNotifications(_user: User | null): Promise<Notification[]> {
+  return [];
 }
 
-export function getAllNotifications(user: User | null): Notification[] {
-  // Combinar notificações manuais filtradas com as geradas pelo sistema
-  const manual = getFilteredManualNotifications(user);
-  const system = generateSystemNotifications(user);
-  
-  // Combinar e ordenar por data
+export async function getAllNotifications(user: User | null): Promise<Notification[]> {
+  const manual = await getFilteredManualNotifications(user);
+  const system = await generateSystemNotifications(user);
   const all = [...manual, ...system];
   all.sort((a, b) => b.created_at.getTime() - a.created_at.getTime());
-  
   return all;
 }
 
-export function getUnreadCount(user: User | null): number {
-  return getAllNotifications(user).filter(n => !n.read).length;
+export async function getUnreadCount(user: User | null): Promise<number> {
+  const all = await getAllNotifications(user);
+  return all.filter(n => !n.read).length;
 }
 
-export function markAsRead(notificationId: string): void {
-  const notification = manualNotifications.find(n => n.id === notificationId);
-  if (notification) {
-    notification.read = true;
+export async function markAsRead(notificationId: string): Promise<void> {
+  await supabase
+    .from('notifications')
+    .update({ read: true })
+    .eq('id', notificationId);
+}
+
+export async function markAllAsRead(user: User | null): Promise<void> {
+  if (!user) return;
+  if (user.department_ids.length === 0) {
+    await supabase
+      .from('notifications')
+      .update({ read: true })
+      .eq('user_id', user.id);
+    return;
   }
+
+  await supabase
+    .from('notifications')
+    .update({ read: true })
+    .or(`user_id.eq.${user.id},target_department_id.in.(${user.department_ids.join(',')})`);
 }
 
-export function markAllAsRead(): void {
-  manualNotifications.forEach(n => {
-    n.read = true;
-  });
+export async function clearManualNotifications(): Promise<void> {
+  await supabase.from('notifications').delete().neq('id', '');
 }
 
-// Limpar notificações manuais (para backup/restore)
-export function clearManualNotifications(): void {
-  manualNotifications = [];
-}

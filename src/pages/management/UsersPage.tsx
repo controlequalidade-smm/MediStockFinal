@@ -26,18 +26,25 @@ interface UserProfile {
   role?: string;
 }
 
-type AppRole = 'admin' | 'manager' | 'user';
+type AppRole = 'super_admin' | 'admin' | 'manager' | 'pharmacy_manager' | 'pharmacy_technician' | 'department_technician' | 'user';
 
 const roleLabels: Record<AppRole, string> = {
+  super_admin: 'Super Admin',
   admin: 'Administrador',
-  manager: 'Gestor',
-  user: 'Utilizador',
+  manager: 'Gestor (Leitura)',
+  pharmacy_manager: 'Gestor de Farmácia',
+  pharmacy_technician: 'Técnico de Farmácia',
+  department_technician: 'Técnico de Departamento',
+  user: 'Utilizador (Legado)',
 };
 
 const roleOptions = [
+  { value: 'super_admin', label: 'Super Admin' },
   { value: 'admin', label: 'Administrador' },
-  { value: 'manager', label: 'Gestor' },
-  { value: 'user', label: 'Utilizador' },
+  { value: 'manager', label: 'Gestor (Leitura)' },
+  { value: 'pharmacy_manager', label: 'Gestor de Farmácia' },
+  { value: 'pharmacy_technician', label: 'Técnico de Farmácia' },
+  { value: 'department_technician', label: 'Técnico de Departamento' },
 ];
 
 export default function UsersPage() {
@@ -47,7 +54,7 @@ export default function UsersPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
-  const [selectedRole, setSelectedRole] = useState<string>('user');
+  const [selectedRole, setSelectedRole] = useState<string>('department_technician');
 
   const canManage = hasRole(['super_admin', 'admin']);
 
@@ -89,7 +96,7 @@ export default function UsersPage() {
 
   const handleEditRole = (user: UserProfile) => {
     setSelectedUser(user);
-    setSelectedRole(user.role || 'user');
+    setSelectedRole(user.role || 'department_technician');
     setIsDialogOpen(true);
   };
 

@@ -412,6 +412,7 @@ export default function SettingsPage() {
                       user?.role === 'super_admin' ? 'Super Administrador' :
                       user?.role === 'admin' ? 'Administrador' :
                       user?.role === 'manager' ? 'Gestor' :
+                      user?.role === 'pharmacy_manager' ? 'Gestor de Farmácia' :
                       user?.role === 'pharmacy_technician' ? 'Técnico Farmácia' :
                       user?.role === 'department_technician' ? 'Técnico Departamento' :
                       user?.role || ''

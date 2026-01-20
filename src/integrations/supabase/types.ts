@@ -76,11 +76,54 @@ export type Database = {
         }
         Relationships: []
       }
+      department_stock: {
+        Row: {
+          created_at: string
+          department_id: string
+          id: string
+          product_id: string
+          quantity: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          department_id: string
+          id?: string
+          product_id: string
+          quantity?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          department_id?: string
+          id?: string
+          product_id?: string
+          quantity?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "department_stock_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "department_stock_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       departments: {
         Row: {
           created_at: string
           description: string | null
           id: string
+          is_central_warehouse: boolean
           manager_id: string | null
           name: string
           updated_at: string
@@ -89,6 +132,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          is_central_warehouse?: boolean
           manager_id?: string | null
           name: string
           updated_at?: string
@@ -97,9 +141,123 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          is_central_warehouse?: boolean
           manager_id?: string | null
           name?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      department_features: {
+        Row: {
+          created_at: string
+          department_id: string
+          enabled: boolean
+          feature_key: string
+          id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          department_id: string
+          enabled?: boolean
+          feature_key: string
+          id?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          department_id?: string
+          enabled?: boolean
+          feature_key?: string
+          id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "department_features_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_logs: {
+        Row: {
+          created_at: string
+          description: string
+          entity: string
+          entity_id: string | null
+          event_type: string
+          id: string
+          metadata: Json | null
+          user_id: string | null
+          user_name: string | null
+        }
+        Insert: {
+          created_at?: string
+          description: string
+          entity: string
+          entity_id?: string | null
+          event_type: string
+          id?: string
+          metadata?: Json | null
+          user_id?: string | null
+          user_name?: string | null
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          entity?: string
+          entity_id?: string | null
+          event_type?: string
+          id?: string
+          metadata?: Json | null
+          user_id?: string | null
+          user_name?: string | null
+        }
+        Relationships: []
+      }
+      notifications: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          link: string | null
+          message: string
+          read: boolean
+          target_department_id: string | null
+          target_roles: string[] | null
+          title: string
+          type: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          link?: string | null
+          message: string
+          read?: boolean
+          target_department_id?: string | null
+          target_roles?: string[] | null
+          title: string
+          type: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          link?: string | null
+          message?: string
+          read?: boolean
+          target_department_id?: string | null
+          target_roles?: string[] | null
+          title?: string
+          type?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -334,6 +492,115 @@ export type Database = {
           },
         ]
       }
+      sales: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          department_id: string
+          discount: number
+          id: string
+          tax: number
+          total: number
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          department_id: string
+          discount?: number
+          id?: string
+          tax?: number
+          total?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          department_id?: string
+          discount?: number
+          id?: string
+          tax?: number
+          total?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sales_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sale_items: {
+        Row: {
+          batch_id: string | null
+          created_at: string
+          id: string
+          line_total: number
+          margin: number
+          movement_id: string | null
+          product_id: string
+          quantity: number
+          sale_id: string
+          unit_cost: number
+          unit_price: number
+        }
+        Insert: {
+          batch_id?: string | null
+          created_at?: string
+          id?: string
+          line_total: number
+          margin: number
+          movement_id?: string | null
+          product_id: string
+          quantity: number
+          sale_id: string
+          unit_cost: number
+          unit_price: number
+        }
+        Update: {
+          batch_id?: string | null
+          created_at?: string
+          id?: string
+          line_total?: number
+          margin?: number
+          movement_id?: string | null
+          product_id?: string
+          quantity?: number
+          sale_id?: string
+          unit_cost?: number
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sale_items_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sale_items_movement_id_fkey"
+            columns: ["movement_id"]
+            isOneToOne: false
+            referencedRelation: "stock_movements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sale_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sale_items_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       suppliers: {
         Row: {
           address: string | null
@@ -429,9 +696,38 @@ export type Database = {
         }
         Returns: boolean
       }
+      create_stock_movement: {
+        Args: {
+          _batch_id: string
+          _department_id: string | null
+          _movement_type: string
+          _notes?: string | null
+          _product_id: string
+          _quantity: number
+          _unit_price: number
+        }
+        Returns: Database["public"]["Tables"]["stock_movements"]["Row"]
+      }
+      create_sale: {
+        Args: {
+          _department_id: string
+          _discount?: number
+          _items: Json
+          _notes?: string | null
+          _tax?: number
+        }
+        Returns: Database["public"]["Tables"]["sales"]["Row"]
+      }
+      has_feature: {
+        Args: {
+          _department_id: string
+          _feature_key: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      app_role: "admin" | "manager" | "user"
+      app_role: "super_admin" | "admin" | "manager" | "pharmacy_manager" | "pharmacy_technician" | "department_technician" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -559,7 +855,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "manager", "user"],
+      app_role: ["super_admin", "admin", "manager", "pharmacy_manager", "pharmacy_technician", "department_technician", "user"],
     },
   },
 } as const

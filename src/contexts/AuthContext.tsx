@@ -28,12 +28,16 @@ import type { Database } from '@/integrations/supabase/types';
 type AppRole = Database['public']['Enums']['app_role'];
 
 // Roles suportados pelo sistema
-export type UserRole = 'super_admin' | 'admin' | 'manager' | 'pharmacy_technician' | 'department_technician';
+export type UserRole = 'super_admin' | 'admin' | 'manager' | 'pharmacy_manager' | 'pharmacy_technician' | 'department_technician';
 
 // Mapeamento de roles do banco para roles do sistema
 const roleMapping: Record<AppRole, UserRole> = {
+  'super_admin': 'super_admin',
   'admin': 'admin',
   'manager': 'manager',
+  'pharmacy_manager': 'pharmacy_manager',
+  'pharmacy_technician': 'pharmacy_technician',
+  'department_technician': 'department_technician',
   'user': 'department_technician',
 };
 

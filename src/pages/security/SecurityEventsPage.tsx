@@ -3,7 +3,7 @@
 // SUPABASE como fonte única de verdade
 // ============================================
 
-import { useMemo, useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Navigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -37,6 +37,17 @@ export default function SecurityEventsPage() {
   const { user } = useAuth();
   const [departments, setDepartments] = useState<Department[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [securityEvents, setSecurityEvents] = useState<Array<{
+    id: string;
+    event_type: string;
+    entity: string;
+    entity_id: string | null;
+    description: string;
+    metadata?: Record<string, unknown>;
+    user_id: string | null;
+    user_name?: string;
+    created_at: string;
+  }>>([]);
   
   // Verify access - only admin and super_admin
   const hasAccess = user && isAdminRole(user.role);
@@ -66,10 +77,20 @@ export default function SecurityEventsPage() {
     return <Navigate to="/dashboard" replace />;
   }
 
-  // Get only security violation events
-  const securityEvents = useMemo(() => {
-    return getEventLogs({ event_type: 'SECURITY_VIOLATION_ATTEMPT' });
-  }, []);
+  // Load security events from Supabase
+  useEffect(() => {
+    async function loadSecurityEvents() {
+      if (!hasAccess) return;
+      try {
+        const logs = await getEventLogs({ event_type: 'SECURITY_VIOLATION_ATTEMPT' });
+        setSecurityEvents(logs);
+      } catch (error) {
+        console.error('Error loading security events:', error);
+      }
+    }
+
+    loadSecurityEvents();
+  }, [hasAccess]);
 
   // Function to get department name by ID
   const getDepartmentName = (deptId: string | null | undefined): string => {

@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 
 interface Supplier {
@@ -39,7 +40,9 @@ const initialFormData: SupplierFormData = { name: '', contact_name: '', phone: '
 
 export default function SuppliersPage() {
   const { toast } = useToast();
+  const { hasRole } = useAuth();
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+  const canManage = hasRole(['super_admin', 'admin', 'pharmacy_manager']);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [isFormDialogOpen, setIsFormDialogOpen] = useState(false);
@@ -105,13 +108,16 @@ export default function SuppliersPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div><h1 className="text-2xl font-bold flex items-center gap-2"><Building2 className="h-6 w-6" />Fornecedores</h1><p className="text-muted-foreground">Gerir fornecedores</p></div>
-        <div className="flex gap-2"><Button onClick={loadSuppliers} variant="outline" size="icon"><RefreshCw className="h-4 w-4" /></Button><Button onClick={openCreateDialog} className="gap-2"><Plus className="h-4 w-4" />Novo</Button></div>
+        <div className="flex gap-2">
+          <Button onClick={loadSuppliers} variant="outline" size="icon"><RefreshCw className="h-4 w-4" /></Button>
+          {canManage && <Button onClick={openCreateDialog} className="gap-2"><Plus className="h-4 w-4" />Novo</Button>}
+        </div>
       </div>
       <Card><CardContent className="pt-6"><div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input placeholder="Pesquisar..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10" /></div></CardContent></Card>
-      <Card><CardContent className="p-0"><Table><TableHeader><TableRow><TableHead>Nome</TableHead><TableHead>Contacto</TableHead><TableHead>Telefone</TableHead><TableHead>Email</TableHead><TableHead className="text-right">Acções</TableHead></TableRow></TableHeader>
+      <Card><CardContent className="p-0"><Table><TableHeader><TableRow><TableHead>Nome</TableHead><TableHead>Contacto</TableHead><TableHead>Telefone</TableHead><TableHead>Email</TableHead>{canManage && <TableHead className="text-right">Acções</TableHead>}</TableRow></TableHeader>
         <TableBody>{isLoading ? <TableRow><TableCell colSpan={5} className="text-center py-8">A carregar...</TableCell></TableRow> : filteredSuppliers.length === 0 ? <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">Nenhum fornecedor</TableCell></TableRow> :
           filteredSuppliers.map((s) => <TableRow key={s.id}><TableCell className="font-medium">{s.name}</TableCell><TableCell>{s.contact_name || '-'}</TableCell><TableCell>{s.phone || '-'}</TableCell><TableCell>{s.email || '-'}</TableCell>
-            <TableCell className="text-right"><div className="flex justify-end gap-1"><Button variant="ghost" size="icon" onClick={() => openEditDialog(s)}><Edit className="h-4 w-4" /></Button><Button variant="ghost" size="icon" onClick={() => openDeleteDialog(s)}><Trash2 className="h-4 w-4 text-destructive" /></Button></div></TableCell></TableRow>)}</TableBody></Table></CardContent></Card>
+            {canManage && <TableCell className="text-right"><div className="flex justify-end gap-1"><Button variant="ghost" size="icon" onClick={() => openEditDialog(s)}><Edit className="h-4 w-4" /></Button><Button variant="ghost" size="icon" onClick={() => openDeleteDialog(s)}><Trash2 className="h-4 w-4 text-destructive" /></Button></div></TableCell>}</TableRow>)}</TableBody></Table></CardContent></Card>
       <Dialog open={isFormDialogOpen} onOpenChange={setIsFormDialogOpen}><DialogContent><DialogHeader><DialogTitle>{editingSupplier ? 'Editar' : 'Novo'} Fornecedor</DialogTitle></DialogHeader>
         <div className="space-y-4 py-4"><div className="space-y-2"><Label>Nome *</Label><Input value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} /></div>
           <div className="space-y-2"><Label>Contacto</Label><Input value={formData.contact_name} onChange={(e) => setFormData({...formData, contact_name: e.target.value})} /></div>

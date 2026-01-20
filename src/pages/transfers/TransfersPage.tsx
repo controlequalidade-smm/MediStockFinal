@@ -83,7 +83,7 @@ export default function TransfersPage() {
     notes: '',
   });
 
-  const canCreateTransfer = hasRole(['super_admin', 'admin', 'manager', 'pharmacy_technician']);
+  const canCreateTransfer = hasRole(['super_admin', 'admin', 'pharmacy_manager', 'pharmacy_technician']);
   const isDepartmentTechnician = user?.role === 'department_technician';
   const userDepartmentId = user?.primary_department_id;
 
@@ -130,7 +130,7 @@ export default function TransfersPage() {
   }));
 
   const visibleTransfers = useMemo(() => {
-    if (hasRole(['super_admin', 'admin', 'manager', 'pharmacy_technician'])) {
+    if (hasRole(['super_admin', 'admin', 'pharmacy_manager', 'pharmacy_technician'])) {
       return transfers;
     }
     if (isDepartmentTechnician && userDepartmentId) {
@@ -166,8 +166,8 @@ export default function TransfersPage() {
     setIsProcessing(true);
 
     try {
-      // Get first department as source (central warehouse)
-      const centralDept = departments[0];
+      // Use explicit central warehouse flag; fallback to first department if unset
+      const centralDept = departments.find(d => d.is_central_warehouse) ?? departments[0];
       
       const transferData: CreateTransferData = {
         from_department_id: centralDept?.id || '',

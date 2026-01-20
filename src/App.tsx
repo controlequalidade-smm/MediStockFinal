@@ -13,6 +13,7 @@ import { ProductsPage, CategoriesPage, DepartmentsPage, UsersPage, SuppliersPage
 import { StockPage, BatchesPage } from "@/pages/stock";
 import { ReportsPage } from "@/pages/reports";
 import { RequisitionsPage, RequisitionDetailPage } from "@/pages/requisitions";
+import { FinanceDashboardPage, SalesDetailPage, SalesPage } from "@/pages/finance";
 import { SettingsPage } from "@/pages/settings";
 import { SecurityEventsPage } from "@/pages/security";
 import { BackupPage } from "@/pages/backup";
@@ -42,6 +43,9 @@ const App = () => (
               <Route path="/transfers" element={<TransfersPage />} />
               <Route path="/requisitions" element={<RequisitionsPage />} />
               <Route path="/requisitions/:id" element={<RequisitionDetailPage />} />
+              <Route path="/finance" element={<FinanceDashboardPage />} />
+              <Route path="/sales" element={<SalesPage />} />
+              <Route path="/sales/:id" element={<SalesDetailPage />} />
               <Route path="/products" element={<ProductsPage />} />
               <Route path="/categories" element={<CategoriesPage />} />
               <Route path="/departments" element={<DepartmentsPage />} />

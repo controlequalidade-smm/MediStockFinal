@@ -4,12 +4,8 @@
 // TODOS os IDs são UUID strings
 // ============================================
 
+import { supabase } from '@/integrations/supabase/client';
 import { EventLog, EventType, EventEntity } from '@/types';
-
-// ========== IN-MEMORY EVENT LOG STORE ==========
-
-let eventLogs: EventLog[] = [];
-let nextEventId = 1;
 
 // ========== EVENT LOG CREATION ==========
 
@@ -40,7 +36,17 @@ export function createEventLog(data: CreateEventLogData): EventLog {
     created_at: new Date().toISOString(),
   };
 
-  eventLogs.push(eventLog);
+  void supabase.from('event_logs').insert({
+    id: eventLog.id,
+    event_type: eventLog.event_type,
+    entity: eventLog.entity,
+    entity_id: eventLog.entity_id,
+    description: eventLog.description,
+    metadata: eventLog.metadata ?? null,
+    user_id: eventLog.user_id,
+    user_name: eventLog.user_name ?? null,
+    created_at: eventLog.created_at,
+  });
 
   console.log(`📋 Event logged: ${eventLog.event_type} | ${eventLog.description}`);
 
@@ -52,81 +58,81 @@ export function createEventLog(data: CreateEventLogData): EventLog {
 /**
  * Obtém todos os eventos ordenados por data (mais recente primeiro)
  */
-export function getAllEventLogs(): EventLog[] {
-  return [...eventLogs].sort((a, b) =>
-    new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-  );
+export async function getAllEventLogs(): Promise<EventLog[]> {
+  const { data, error } = await supabase
+    .from('event_logs')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error) throw error;
+  return data || [];
 }
 
 /**
  * Obtém eventos filtrados
  */
-export function getEventLogs(filters?: {
+export async function getEventLogs(filters?: {
   event_type?: EventType;
   entity?: EventEntity;
   entity_id?: string;
   user_id?: string;
   from_date?: string;
   to_date?: string;
-}): EventLog[] {
-  let result = [...eventLogs];
+}): Promise<EventLog[]> {
+  let query = supabase
+    .from('event_logs')
+    .select('*')
+    .order('created_at', { ascending: false });
 
-  if (filters?.event_type) {
-    result = result.filter(e => e.event_type === filters.event_type);
-  }
+  if (filters?.event_type) query = query.eq('event_type', filters.event_type);
+  if (filters?.entity) query = query.eq('entity', filters.entity);
+  if (filters?.entity_id) query = query.eq('entity_id', filters.entity_id);
+  if (filters?.user_id) query = query.eq('user_id', filters.user_id);
+  if (filters?.from_date) query = query.gte('created_at', filters.from_date);
+  if (filters?.to_date) query = query.lte('created_at', filters.to_date);
 
-  if (filters?.entity) {
-    result = result.filter(e => e.entity === filters.entity);
-  }
-
-  if (filters?.entity_id) {
-    result = result.filter(e => e.entity_id === filters.entity_id);
-  }
-
-  if (filters?.user_id) {
-    result = result.filter(e => e.user_id === filters.user_id);
-  }
-
-  if (filters?.from_date) {
-    const fromDate = new Date(filters.from_date);
-    result = result.filter(e => new Date(e.created_at) >= fromDate);
-  }
-
-  if (filters?.to_date) {
-    const toDate = new Date(filters.to_date);
-    result = result.filter(e => new Date(e.created_at) <= toDate);
-  }
-
-  return result.sort((a, b) =>
-    new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-  );
+  const { data, error } = await query;
+  if (error) throw error;
+  return data || [];
 }
 
 /**
  * Obtém eventos relacionados a uma entidade específica
  */
-export function getEventsByEntity(entity: EventEntity, entityId: string): EventLog[] {
-  return eventLogs
-    .filter(e => e.entity === entity && e.entity_id === entityId)
-    .sort((a, b) =>
-      new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-    );
+export async function getEventsByEntity(entity: EventEntity, entityId: string): Promise<EventLog[]> {
+  const { data, error } = await supabase
+    .from('event_logs')
+    .select('*')
+    .eq('entity', entity)
+    .eq('entity_id', entityId)
+    .order('created_at', { ascending: false });
+
+  if (error) throw error;
+  return data || [];
 }
 
 /**
  * Obtém evento por ID
  */
-export function getEventLogById(id: string): EventLog | undefined {
-  return eventLogs.find(e => e.id === id);
+export async function getEventLogById(id: string): Promise<EventLog | null> {
+  const { data, error } = await supabase
+    .from('event_logs')
+    .select('*')
+    .eq('id', id)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data || null;
 }
 
 /**
  * Obtém contagem de eventos por tipo
  */
-export function getEventCountByType(): Record<EventType, number> {
+export async function getEventCountByType(): Promise<Record<EventType, number>> {
+  const logs = await getAllEventLogs();
   const counts: Partial<Record<EventType, number>> = {};
 
-  for (const event of eventLogs) {
+  for (const event of logs) {
     counts[event.event_type] = (counts[event.event_type] || 0) + 1;
   }
 
@@ -136,15 +142,18 @@ export function getEventCountByType(): Record<EventType, number> {
 /**
  * Obtém eventos recentes (últimas 24 horas)
  */
-export function getRecentEvents(hoursAgo: number = 24): EventLog[] {
+export async function getRecentEvents(hoursAgo: number = 24): Promise<EventLog[]> {
   const cutoff = new Date();
   cutoff.setHours(cutoff.getHours() - hoursAgo);
 
-  return eventLogs
-    .filter(e => new Date(e.created_at) >= cutoff)
-    .sort((a, b) =>
-      new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-    );
+  const { data, error } = await supabase
+    .from('event_logs')
+    .select('*')
+    .gte('created_at', cutoff.toISOString())
+    .order('created_at', { ascending: false });
+
+  if (error) throw error;
+  return data || [];
 }
 
 // ========== HELPER FUNCTIONS FOR COMMON EVENTS ==========
@@ -594,6 +603,19 @@ export function logRestoreExecuted(
 
 // ========== BACKUP/RESTORE ==========
 
-export function setBackupData(data: { eventLogs: EventLog[] }): void {
-  eventLogs = [...data.eventLogs];
+export async function setBackupData(data: { eventLogs: EventLog[] }): Promise<void> {
+  if (!data.eventLogs.length) return;
+  await supabase.from('event_logs').insert(
+    data.eventLogs.map((log) => ({
+      id: log.id,
+      event_type: log.event_type,
+      entity: log.entity,
+      entity_id: log.entity_id,
+      description: log.description,
+      metadata: log.metadata ?? null,
+      user_id: log.user_id,
+      user_name: log.user_name ?? null,
+      created_at: log.created_at,
+    }))
+  );
 }

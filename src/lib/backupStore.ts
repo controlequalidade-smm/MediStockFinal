@@ -4,6 +4,7 @@
 // TODOS os IDs são UUID strings
 // ============================================
 
+import { supabase } from '@/integrations/supabase/client';
 import { User, Department, Requisition, Transfer, Movement, EventLog, Product, Batch } from '@/types';
 import { getAllEventLogs, setBackupData as setEventLogBackupData, logBackupCreated, logRestoreExecuted } from './eventLogStore';
 
@@ -35,17 +36,37 @@ export interface BackupData {
  * Cria um backup completo de todos os dados do sistema
  * NOTA: Em produção, isto buscaria dados do Supabase
  */
-export function createBackup(adminId: string, adminName: string): BackupData {
-  const eventLogs = getAllEventLogs();
+export async function createBackup(adminId: string, adminName: string): Promise<BackupData> {
+  const [
+    eventLogs,
+    departmentsRes,
+    productsRes,
+    batchesRes,
+    movementsRes,
+    requisitionsRes,
+  ] = await Promise.all([
+    getAllEventLogs(),
+    supabase.from('departments').select('*'),
+    supabase.from('products').select('*'),
+    supabase.from('batches').select('*'),
+    supabase.from('stock_movements').select('*'),
+    supabase.from('requisitions').select('*'),
+  ]);
+
+  if (departmentsRes.error) throw departmentsRes.error;
+  if (productsRes.error) throw productsRes.error;
+  if (batchesRes.error) throw batchesRes.error;
+  if (movementsRes.error) throw movementsRes.error;
+  if (requisitionsRes.error) throw requisitionsRes.error;
 
   const recordCounts = {
     users: 0,
-    departments: 0,
-    products: 0,
-    batches: 0,
-    movements: 0,
+    departments: departmentsRes.data?.length || 0,
+    products: productsRes.data?.length || 0,
+    batches: batchesRes.data?.length || 0,
+    movements: movementsRes.data?.length || 0,
     transfers: 0,
-    requisitions: 0,
+    requisitions: requisitionsRes.data?.length || 0,
     event_logs: eventLogs.length,
   };
 
@@ -61,12 +82,12 @@ export function createBackup(adminId: string, adminName: string): BackupData {
     },
     data: {
       users: [],
-      departments: [],
-      products: [],
-      batches: [],
-      movements: [],
+      departments: (departmentsRes.data as unknown as Department[]) || [],
+      products: (productsRes.data as unknown as Product[]) || [],
+      batches: (batchesRes.data as unknown as Batch[]) || [],
+      movements: (movementsRes.data as unknown as Movement[]) || [],
       transfers: [],
-      requisitions: [],
+      requisitions: (requisitionsRes.data as unknown as Requisition[]) || [],
       event_logs: eventLogs,
     },
     record_counts: recordCounts,
@@ -102,11 +123,11 @@ export function validateBackupFile(data: unknown): { valid: boolean; error?: str
  * Restaura dados a partir de um backup
  * NOTA: Em produção, isto escreveria para o Supabase
  */
-export function restoreBackup(
+export async function restoreBackup(
   backupData: BackupData,
   adminId: string,
   adminName: string
-): { success: boolean; recordCounts: Record<string, number> } {
+): Promise<{ success: boolean; recordCounts: Record<string, number> }> {
   const recordCounts = {
     users: backupData.data.users?.length || 0,
     departments: backupData.data.departments?.length || 0,
@@ -119,7 +140,7 @@ export function restoreBackup(
   };
 
   if (backupData.data.event_logs) {
-    setEventLogBackupData({
+    await setEventLogBackupData({
       eventLogs: backupData.data.event_logs,
     });
   }

@@ -255,36 +255,55 @@ export async function getConsumptionByDepartmentAsync(departmentId: string, days
 // ========== STOCK ITEMS (SUPABASE) ==========
 
 export async function getStockItemsAsync(departmentId?: string): Promise<StockItem[]> {
-  const { data: products, error } = await supabase
-    .from('products')
+  let query = supabase
+    .from('department_stock')
     .select(`
-      id, name, sku, current_stock, min_stock, max_stock, unit_price,
-      categories(name)
-    `)
-    .order('name');
+      quantity,
+      department_id,
+      departments(name),
+      products(
+        id, name, sku, unit_price, min_stock, max_stock,
+        categories(name)
+      )
+    `);
 
+  if (departmentId) {
+    query = query.eq('department_id', departmentId);
+  }
+
+  const { data, error } = await query;
   if (error) throw error;
 
-  return (products || []).map(p => {
-    const stock = p.current_stock ?? 0;
-    const minStock = p.min_stock ?? 0;
+  return (data || []).map(item => {
+    const product = item.products as {
+      id: string;
+      name: string;
+      sku: string | null;
+      unit_price: number | null;
+      min_stock: number | null;
+      max_stock: number | null;
+      categories: { name: string } | null;
+    } | null;
+
+    const qty = item.quantity ?? 0;
+    const minStock = product?.min_stock ?? 0;
     let alertType: StockAlertType | null = null;
     
-    if (minStock > 0 && stock < minStock) {
+    if (minStock > 0 && qty < minStock) {
       alertType = 'below_minimum';
     }
 
     return {
-      product_id: p.id,
-      product_code: p.sku || '',
-      product_name: p.name,
-      category_name: (p.categories as { name: string } | null)?.name || 'Geral',
-      department_id: null,
-      department_name: 'Armazém Central',
-      total_quantity: stock,
-      total_value: stock * Number(p.unit_price || 0),
+      product_id: product?.id || '',
+      product_code: product?.sku || '',
+      product_name: product?.name || 'Produto',
+      category_name: product?.categories?.name || 'Geral',
+      department_id: item.department_id,
+      department_name: (item.departments as { name: string } | null)?.name || 'Departamento',
+      total_quantity: qty,
+      total_value: qty * Number(product?.unit_price || 0),
       stock_minimum: minStock,
-      stock_maximum: p.max_stock ?? 0,
+      stock_maximum: product?.max_stock ?? 0,
       alert_type: alertType,
     };
   });
@@ -364,7 +383,7 @@ export async function getDepartmentsAsync(): Promise<Department[]> {
     code: d.name.substring(0, 3).toUpperCase(),
     description: d.description,
     manager_id: d.manager_id,
-    is_central_warehouse: false,
+    is_central_warehouse: d.is_central_warehouse ?? false,
     is_active: true,
     created_at: d.created_at,
     updated_at: d.updated_at,
@@ -484,60 +503,17 @@ export interface CreateMovementData {
 
 export async function createMovementAsync(data: CreateMovementData): Promise<Movement> {
   const { data: movement, error } = await supabase
-    .from('stock_movements')
-    .insert({
-      movement_type: data.type,
-      batch_id: data.batch_id,
-      product_id: data.product_id,
-      quantity: data.quantity,
-      unit_price: data.unit_cost,
-      department_id: data.department_id,
-      created_by: data.user_id,
-      notes: data.notes,
-    })
-    .select()
-    .single();
+    .rpc('create_stock_movement', {
+      _movement_type: data.type,
+      _batch_id: data.batch_id,
+      _product_id: data.product_id,
+      _quantity: data.quantity,
+      _unit_price: data.unit_cost,
+      _department_id: data.department_id,
+      _notes: data.notes ?? null,
+    });
 
   if (error) throw error;
-
-  // Update batch quantity
-  const isEntry = ['purchase', 'return', 'adjustment_positive', 'transfer_in'].includes(data.type);
-  const quantityChange = isEntry ? data.quantity : -data.quantity;
-
-  // Update batch quantity
-  const { data: batch } = await supabase
-    .from('batches')
-    .select('quantity')
-    .eq('id', data.batch_id)
-    .single();
-
-  if (batch) {
-    await supabase
-      .from('batches')
-      .update({ quantity: batch.quantity + quantityChange })
-      .eq('id', data.batch_id);
-  }
-
-  // Update product stock
-  const { data: batchData } = await supabase
-    .from('batches')
-    .select('product_id')
-    .eq('id', data.batch_id)
-    .single();
-
-  if (batchData) {
-    const { data: totalStock } = await supabase
-      .from('batches')
-      .select('quantity')
-      .eq('product_id', batchData.product_id);
-
-    const newStock = (totalStock || []).reduce((sum, b) => sum + b.quantity, 0);
-
-    await supabase
-      .from('products')
-      .update({ current_stock: newStock })
-      .eq('id', batchData.product_id);
-  }
 
   return {
     id: movement.id,

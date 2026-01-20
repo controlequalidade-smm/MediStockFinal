@@ -38,7 +38,8 @@ export function Header({ onMenuClick, showMenuButton = false }: HeaderProps) {
     const roles: Record<string, string> = {
       super_admin: 'Super Administrador',
       admin: 'Administrador',
-      manager: 'Gestor',
+      manager: 'Gestor (Leitura)',
+      pharmacy_manager: 'Gestor Farmácia',
       pharmacy_technician: 'Técnico Farmácia',
       department_technician: 'Técnico Departamento',
     };

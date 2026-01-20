@@ -37,6 +37,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Switch } from '@/components/ui/switch';
 import { toast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -46,6 +47,7 @@ interface Department {
   name: string;
   description: string | null;
   manager_id: string | null;
+  is_central_warehouse: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -53,11 +55,15 @@ interface Department {
 interface DepartmentFormData {
   name: string;
   description: string;
+  is_central_warehouse: boolean;
+  finance_enabled: boolean;
 }
 
 const emptyForm: DepartmentFormData = {
   name: '',
   description: '',
+  is_central_warehouse: false,
+  finance_enabled: false,
 };
 
 export default function DepartmentsPage() {
@@ -114,8 +120,11 @@ export default function DepartmentsPage() {
     setFormData({
       name: department.name,
       description: department.description || '',
+      is_central_warehouse: department.is_central_warehouse,
+      finance_enabled: false,
     });
     setIsDialogOpen(true);
+    void loadFinanceFlag(department.id);
   };
 
   const handleDelete = (department: Department) => {
@@ -155,6 +164,7 @@ export default function DepartmentsPage() {
     e.preventDefault();
     
     try {
+      let departmentId = selectedDepartment?.id || '';
       if (selectedDepartment) {
         // Update
         const { data, error } = await supabase
@@ -162,6 +172,7 @@ export default function DepartmentsPage() {
           .update({
             name: formData.name,
             description: formData.description || null,
+            is_central_warehouse: formData.is_central_warehouse,
           })
           .eq('id', selectedDepartment.id)
           .select()
@@ -172,6 +183,7 @@ export default function DepartmentsPage() {
         setDepartments(departments.map((d) => 
           d.id === selectedDepartment.id ? data : d
         ));
+        departmentId = data.id;
         toast({
           title: 'Departamento actualizado',
           description: `${formData.name} foi actualizado com sucesso.`,
@@ -183,6 +195,7 @@ export default function DepartmentsPage() {
           .insert({
             name: formData.name,
             description: formData.description || null,
+            is_central_warehouse: formData.is_central_warehouse,
           })
           .select()
           .single();
@@ -190,10 +203,22 @@ export default function DepartmentsPage() {
         if (error) throw error;
 
         setDepartments([...departments, data]);
+        departmentId = data.id;
         toast({
           title: 'Departamento criado',
           description: `${formData.name} foi adicionado com sucesso.`,
         });
+      }
+
+      if (departmentId) {
+        const { error: featureError } = await supabase
+          .from('department_features')
+          .upsert({
+            department_id: departmentId,
+            feature_key: 'finance',
+            enabled: formData.finance_enabled,
+          }, { onConflict: 'department_id,feature_key' });
+        if (featureError) throw featureError;
       }
       
       setIsDialogOpen(false);
@@ -205,6 +230,22 @@ export default function DepartmentsPage() {
         description: 'Não foi possível guardar o departamento.',
         variant: 'destructive',
       });
+    }
+  };
+
+  const loadFinanceFlag = async (departmentId: string) => {
+    const { data, error } = await supabase
+      .from('department_features')
+      .select('enabled')
+      .eq('department_id', departmentId)
+      .eq('feature_key', 'finance')
+      .maybeSingle();
+
+    if (!error) {
+      setFormData((prev) => ({
+        ...prev,
+        finance_enabled: data?.enabled ?? false,
+      }));
     }
   };
 
@@ -277,7 +318,13 @@ export default function DepartmentsPage() {
                       <TableCell className="font-medium">
                         <div className="flex items-center gap-2">
                           <Building2 className="h-4 w-4 text-muted-foreground" />
-                          {department.name}
+                          <span>{department.name}</span>
+                          {department.is_central_warehouse && (
+                            <Badge variant="outline" className="gap-1">
+                              <Warehouse className="h-3 w-3" />
+                              Central
+                            </Badge>
+                          )}
                         </div>
                       </TableCell>
                       <TableCell className="text-muted-foreground">
@@ -338,6 +385,38 @@ export default function DepartmentsPage() {
                   rows={2}
                 />
               </div>
+              {canManage && (
+                <div className="flex items-center justify-between rounded-lg border p-3">
+                  <div className="space-y-0.5">
+                    <Label>Armazém Central</Label>
+                    <p className="text-xs text-muted-foreground">
+                      Definir este departamento como armazém central
+                    </p>
+                  </div>
+                  <Switch
+                    checked={formData.is_central_warehouse}
+                    onCheckedChange={(checked) =>
+                      setFormData({ ...formData, is_central_warehouse: checked })
+                    }
+                  />
+                </div>
+              )}
+              {canManage && (
+                <div className="flex items-center justify-between rounded-lg border p-3">
+                  <div className="space-y-0.5">
+                    <Label>Módulo Financeiro</Label>
+                    <p className="text-xs text-muted-foreground">
+                      Activar vendas e margens para este departamento
+                    </p>
+                  </div>
+                  <Switch
+                    checked={formData.finance_enabled}
+                    onCheckedChange={(checked) =>
+                      setFormData({ ...formData, finance_enabled: checked })
+                    }
+                  />
+                </div>
+              )}
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>

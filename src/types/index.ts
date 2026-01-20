@@ -10,6 +10,7 @@ export type UserRole =
   | 'super_admin' 
   | 'admin' 
   | 'manager' 
+  | 'pharmacy_manager'
   | 'pharmacy_technician' 
   | 'department_technician';
 
@@ -25,7 +26,8 @@ export type MovementType =
   | 'adjustment_negative'
   | 'transfer_out'
   | 'transfer_in'
-  | 'transfer_reversal';
+  | 'transfer_reversal'
+  | 'sale';
 
 export type TransferStatus = 
   | 'pending' 

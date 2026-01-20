@@ -78,7 +78,7 @@ export default function ProductsPage() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [formData, setFormData] = useState<ProductFormData>(emptyForm);
 
-  const canManage = hasRole(['super_admin', 'admin', 'manager']);
+  const canManage = hasRole(['super_admin', 'admin', 'pharmacy_manager', 'pharmacy_technician']);
 
   useEffect(() => {
     loadData();

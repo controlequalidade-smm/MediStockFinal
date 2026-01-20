@@ -72,6 +72,8 @@ export default function StockEntryPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
+  const isManager = user?.role === 'manager';
+  const isDepartmentTechnician = user?.role === 'department_technician';
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -120,8 +122,10 @@ export default function StockEntryPage() {
         setSuppliers(suppliersData);
         setDepartments(departmentsData);
         
-        // Default to first department
-        if (departmentsData.length > 0) {
+        // Default department
+        if (isDepartmentTechnician && user?.primary_department_id) {
+          setFormData(prev => ({ ...prev, department_id: user.primary_department_id }));
+        } else if (departmentsData.length > 0) {
           setFormData(prev => ({ ...prev, department_id: departmentsData[0].id }));
         }
       } catch (err) {
@@ -335,6 +339,23 @@ export default function StockEntryPage() {
     );
   }
 
+  if (isManager) {
+    return (
+      <div className="max-w-3xl mx-auto space-y-4">
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>
+            O perfil Gestor é apenas de leitura e não pode registar entradas de stock.
+          </AlertDescription>
+        </Alert>
+        <Button variant="outline" onClick={() => navigate(-1)}>
+          <ArrowLeft className="h-5 w-5 mr-2" />
+          Voltar
+        </Button>
+      </div>
+    );
+  }
+
   if (error) {
     return (
       <div className="max-w-3xl mx-auto space-y-6">
@@ -405,6 +426,7 @@ export default function StockEntryPage() {
                   placeholder="Seleccionar departamento..."
                   searchPlaceholder="Pesquisar..."
                   emptyText="Nenhum departamento encontrado."
+                  disabled={isDepartmentTechnician}
                   error={!!errors.department_id}
                 />
                 {errors.department_id && (

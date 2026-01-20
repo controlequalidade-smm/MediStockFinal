@@ -2,7 +2,7 @@
 // MediStock - Notifications Dropdown Component
 // ============================================
 
-import { useState, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import {
@@ -16,7 +16,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Bell, AlertCircle, Info, AlertTriangle, CheckCircle2, ExternalLink } from 'lucide-react';
-import { getAllNotifications, type Notification, type NotificationType } from '@/lib/notificationStore';
+import { getAllNotifications, markAsRead, type Notification, type NotificationType } from '@/lib/notificationStore';
 import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
 
@@ -38,11 +38,38 @@ export function NotificationsDropdown() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
-  
-  const notifications = useMemo(() => getAllNotifications(user), [open, user]);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
   const unreadCount = notifications.filter(n => !n.read).length;
 
-  const handleNotificationClick = (notification: Notification) => {
+  useEffect(() => {
+    let mounted = true;
+    async function loadNotifications() {
+      if (!open) return;
+      try {
+        const data = await getAllNotifications(user);
+        if (mounted) setNotifications(data);
+      } catch (error) {
+        console.error('Error loading notifications:', error);
+      }
+    }
+
+    loadNotifications();
+    return () => {
+      mounted = false;
+    };
+  }, [open, user]);
+
+  const handleNotificationClick = async (notification: Notification) => {
+    if (!notification.read) {
+      try {
+        await markAsRead(notification.id);
+        setNotifications((prev) =>
+          prev.map((n) => (n.id === notification.id ? { ...n, read: true } : n))
+        );
+      } catch (error) {
+        console.error('Error marking notification as read:', error);
+      }
+    }
     if (notification.link) {
       navigate(notification.link);
       setOpen(false);

@@ -45,6 +45,7 @@ import {
   ClipboardCheck,
   Shield,
   HardDrive,
+  DollarSign,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import logo from '@/assets/logo.png';
@@ -89,22 +90,25 @@ const navigation: NavGroup[] = [
         title: 'Entradas', 
         href: '/movements/entries', 
         icon: TrendingUp,
-        roles: ['super_admin', 'admin', 'manager', 'pharmacy_technician'],
+        roles: ['super_admin', 'admin', 'pharmacy_manager', 'pharmacy_technician'],
       },
       { 
         title: 'Saídas', 
         href: '/movements/exits', 
-        icon: TrendingDown 
+        icon: TrendingDown,
+        roles: ['super_admin', 'admin', 'pharmacy_manager', 'pharmacy_technician', 'department_technician'],
       },
       { 
         title: 'Requisições', 
         href: '/requisitions', 
-        icon: ClipboardCheck 
+        icon: ClipboardCheck,
+        roles: ['super_admin', 'admin', 'department_technician'],
       },
       { 
         title: 'Transferências', 
         href: '/transfers', 
-        icon: ArrowRightLeft 
+        icon: ArrowRightLeft,
+        roles: ['super_admin', 'admin', 'pharmacy_manager', 'pharmacy_technician'],
       },
       { 
         title: 'Histórico', 
@@ -125,13 +129,13 @@ const navigation: NavGroup[] = [
         title: 'Categorias', 
         href: '/categories', 
         icon: Tags,
-        roles: ['super_admin', 'admin', 'manager'],
+        roles: ['super_admin', 'admin'],
       },
       { 
         title: 'Fornecedores', 
         href: '/suppliers', 
         icon: Truck,
-        roles: ['super_admin', 'admin', 'manager', 'pharmacy_technician'],
+        roles: ['super_admin', 'admin', 'pharmacy_manager', 'pharmacy_technician'],
       },
     ],
   },
@@ -154,7 +158,7 @@ const navigation: NavGroup[] = [
         title: 'Config. Stock', 
         href: '/stock-settings', 
         icon: SlidersHorizontal,
-        roles: ['super_admin', 'admin', 'manager'],
+        roles: ['super_admin', 'admin'],
       },
     ],
   },
@@ -165,6 +169,23 @@ const navigation: NavGroup[] = [
         title: 'Relatórios', 
         href: '/reports', 
         icon: FileText 
+      },
+    ],
+  },
+  {
+    title: 'Financeiro',
+    items: [
+      {
+        title: 'Dashboard',
+        href: '/finance',
+        icon: DollarSign,
+        roles: ['super_admin', 'admin', 'pharmacy_manager', 'pharmacy_technician', 'department_technician'],
+      },
+      {
+        title: 'Vendas',
+        href: '/sales',
+        icon: DollarSign,
+        roles: ['super_admin', 'admin', 'pharmacy_manager', 'pharmacy_technician', 'department_technician'],
       },
     ],
   },

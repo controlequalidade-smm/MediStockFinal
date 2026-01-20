@@ -71,13 +71,13 @@ export default function BackupPage() {
     );
   }
 
-  const handleCreateBackup = () => {
+  const handleCreateBackup = async () => {
     if (!user) return;
     
     setIsProcessing(true);
     
     try {
-      const backup = createBackup(user.id, user.name);
+      const backup = await createBackup(user.id, user.name);
       
       // Converter para JSON e criar download
       const jsonString = JSON.stringify(backup, null, 2);
@@ -151,13 +151,13 @@ export default function BackupPage() {
     }
   };
 
-  const handleRestore = () => {
+  const handleRestore = async () => {
     if (!user || !backupPreview) return;
     
     setIsProcessing(true);
     
     try {
-      const result = restoreBackup(backupPreview, user.id, user.name);
+      const result = await restoreBackup(backupPreview, user.id, user.name);
       
       if (result.success) {
         const totalRecords = Object.values(result.recordCounts).reduce((sum, count) => sum + count, 0);

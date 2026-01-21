@@ -563,7 +563,7 @@ export async function registerPurchaseAsync(data: RegisterPurchaseData): Promise
         batch_number: data.new_batch.batch_number,
         expiry_date: data.new_batch.expiry_date || null,
         manufacture_date: data.new_batch.manufacture_date || null,
-        quantity: 0, // Will be updated by movement
+        quantity: 0,
       })
       .select()
       .single();

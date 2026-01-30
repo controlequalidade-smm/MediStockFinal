@@ -32,3 +32,5 @@ build/
 .supabase/
 supabase/.temp/
 supabase/.temp/**
+
+supabase/.branches/

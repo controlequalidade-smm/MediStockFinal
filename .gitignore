@@ -34,3 +34,5 @@ supabase/.temp/
 supabase/.temp/**
 
 supabase/.branches/
+
+supabase/.temp/

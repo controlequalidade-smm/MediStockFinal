@@ -21,6 +21,9 @@ FOR INSERT
 TO authenticated
 WITH CHECK (false);
 
+ALTER TABLE public.stock_movements
+  ADD COLUMN IF NOT EXISTS transfer_group_id UUID;
+
 CREATE OR REPLACE FUNCTION public.enforce_batches_rpc_only()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -319,6 +322,7 @@ DECLARE
   v_to_batch_product_id UUID;
   v_unit_cost NUMERIC;
   v_line_cost NUMERIC;
+  v_transfer_group_id UUID := gen_random_uuid();
   v_out public.stock_movements;
   v_in public.stock_movements;
 BEGIN
@@ -408,6 +412,7 @@ BEGIN
     unit_price,
     unit_cost,
     line_cost,
+    transfer_group_id,
     department_id,
     created_by,
     notes
@@ -419,6 +424,7 @@ BEGIN
     _unit_price,
     v_unit_cost,
     v_line_cost,
+    v_transfer_group_id,
     _from_department_id,
     auth.uid(),
     _notes
@@ -438,6 +444,7 @@ BEGIN
     unit_price,
     unit_cost,
     line_cost,
+    transfer_group_id,
     department_id,
     created_by,
     notes
@@ -449,6 +456,7 @@ BEGIN
     _unit_price,
     v_unit_cost,
     v_line_cost,
+    v_transfer_group_id,
     _to_department_id,
     auth.uid(),
     _notes
@@ -501,6 +509,7 @@ DECLARE
   v_has_coverage BOOLEAN;
   v_unit_cost NUMERIC;
   v_line_cost NUMERIC;
+  v_transfer_group_id UUID;
 BEGIN
   IF auth.uid() IS NULL THEN
     RAISE EXCEPTION 'Not authenticated' USING ERRCODE = '28000';
@@ -620,6 +629,7 @@ BEGIN
     SET quantity = v_target_batch_qty + v_item.quantity_approved
     WHERE department_id = v_requisition.department_id AND batch_id = v_batch_id;
     v_line_cost := v_item.quantity_approved * v_unit_cost;
+    v_transfer_group_id := gen_random_uuid();
     INSERT INTO public.stock_movements (
       movement_type,
       batch_id,
@@ -628,6 +638,7 @@ BEGIN
       unit_price,
       unit_cost,
       line_cost,
+      transfer_group_id,
       department_id,
       created_by,
       notes
@@ -639,6 +650,7 @@ BEGIN
       NULL,
       v_unit_cost,
       v_line_cost,
+      v_transfer_group_id,
       _source_department_id,
       auth.uid(),
       _notes
@@ -651,6 +663,7 @@ BEGIN
       unit_price,
       unit_cost,
       line_cost,
+      transfer_group_id,
       department_id,
       created_by,
       notes
@@ -662,6 +675,7 @@ BEGIN
       NULL,
       v_unit_cost,
       v_line_cost,
+      v_transfer_group_id,
       v_requisition.department_id,
       auth.uid(),
       _notes

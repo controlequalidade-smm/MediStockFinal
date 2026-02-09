@@ -23,33 +23,8 @@ export interface Notification {
 export async function addManualNotification(
   notification: Omit<Notification, 'id' | 'read' | 'created_at'>
 ): Promise<Notification> {
-  const { data, error } = await supabase
-    .from('notifications')
-    .insert({
-      type: notification.type,
-      title: notification.title,
-      message: notification.message,
-      link: notification.link ?? null,
-      target_roles: notification.target_roles ?? null,
-      target_department_id: notification.target_department_id ?? null,
-      read: false,
-    })
-    .select()
-    .single();
-
-  if (error) throw error;
-
-  return {
-    id: data.id,
-    type: data.type as NotificationType,
-    title: data.title,
-    message: data.message,
-    link: data.link ?? undefined,
-    read: data.read,
-    created_at: new Date(data.created_at),
-    target_roles: data.target_roles ?? undefined,
-    target_department_id: data.target_department_id ?? undefined,
-  };
+  void notification;
+  throw new Error('Criação de notificações está bloqueada por segurança.');
 }
 
 export async function notifyRequisitionSubmitted(
@@ -158,29 +133,16 @@ export async function getUnreadCount(user: User | null): Promise<number> {
 }
 
 export async function markAsRead(notificationId: string): Promise<void> {
-  await supabase
-    .from('notifications')
-    .update({ read: true })
-    .eq('id', notificationId);
+  void notificationId;
+  throw new Error('Actualização de notificações está bloqueada por segurança.');
 }
 
 export async function markAllAsRead(user: User | null): Promise<void> {
-  if (!user) return;
-  if (user.department_ids.length === 0) {
-    await supabase
-      .from('notifications')
-      .update({ read: true })
-      .eq('user_id', user.id);
-    return;
-  }
-
-  await supabase
-    .from('notifications')
-    .update({ read: true })
-    .or(`user_id.eq.${user.id},target_department_id.in.(${user.department_ids.join(',')})`);
+  void user;
+  throw new Error('Actualização de notificações está bloqueada por segurança.');
 }
 
 export async function clearManualNotifications(): Promise<void> {
-  await supabase.from('notifications').delete().neq('id', '');
+  throw new Error('Remoção de notificações está bloqueada por segurança.');
 }
 

@@ -202,38 +202,8 @@ export interface CreateRequisitionData {
 }
 
 export async function createRequisitionAsync(data: CreateRequisitionData): Promise<Requisition> {
-  // Create requisition
-  const { data: requisition, error: reqError } = await supabase
-    .from('requisitions')
-    .insert({
-      department_id: data.department_id,
-      requester_id: data.requester_id,
-      status: 'pending',
-      notes: data.notes,
-    })
-    .select()
-    .single();
-
-  if (reqError) throw reqError;
-
-  // Create requisition items
-  const itemsToInsert = data.items.map(item => ({
-    requisition_id: requisition.id,
-    product_id: item.product_id,
-    quantity_requested: item.quantity,
-  }));
-
-  const { error: itemsError } = await supabase
-    .from('requisition_items')
-    .insert(itemsToInsert);
-
-  if (itemsError) throw itemsError;
-
-  // Fetch complete requisition
-  const result = await getRequisitionByIdAsync(requisition.id);
-  if (!result) throw new Error('Failed to fetch created requisition');
-
-  return result;
+  void data;
+  throw new Error('Criação de requisições está bloqueada por segurança.');
 }
 
 // ========== UPDATE REQUISITION STATUS ==========
@@ -243,41 +213,28 @@ export async function updateRequisitionStatusAsync(
   status: RequisitionStatus,
   notes?: string
 ): Promise<void> {
-  const updateData: { status: string; notes?: string } = { status };
-  if (notes !== undefined) {
-    updateData.notes = notes;
-  }
-  
-  const { error } = await supabase
-    .from('requisitions')
-    .update(updateData)
-    .eq('id', id);
-
-  if (error) throw error;
+  void id;
+  void status;
+  void notes;
+  throw new Error('Actualização de requisições está bloqueada por segurança.');
 }
 
 export async function approveRequisitionItemsAsync(
   requisitionId: string,
   approvals: Array<{ item_id: string; approved_quantity: number }>
 ): Promise<void> {
-  for (const approval of approvals) {
-    const { error } = await supabase
-      .from('requisition_items')
-      .update({ quantity_approved: approval.approved_quantity })
-      .eq('id', approval.item_id);
-
-    if (error) throw error;
-  }
-
-  // Update requisition status to approved
-  await updateRequisitionStatusAsync(requisitionId, 'approved');
+  void requisitionId;
+  void approvals;
+  throw new Error('Aprovação de requisições está bloqueada por segurança.');
 }
 
 export async function rejectRequisitionAsync(
   requisitionId: string,
   reason: string
 ): Promise<void> {
-  await updateRequisitionStatusAsync(requisitionId, 'rejected', reason);
+  void requisitionId;
+  void reason;
+  throw new Error('Rejeição de requisições está bloqueada por segurança.');
 }
 
 // ========== PRODUCTS FOR REQUISITION ==========

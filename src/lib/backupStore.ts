@@ -6,7 +6,7 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import { User, Department, Requisition, Transfer, Movement, EventLog, Product, Batch } from '@/types';
-import { getAllEventLogs, setBackupData as setEventLogBackupData, logBackupCreated, logRestoreExecuted } from './eventLogStore';
+import { getAllEventLogs, logBackupCreated, logRestoreExecuted } from './eventLogStore';
 
 // ========== BACKUP DATA STRUCTURE ==========
 
@@ -136,14 +136,8 @@ export async function restoreBackup(
     movements: backupData.data.movements?.length || 0,
     transfers: backupData.data.transfers?.length || 0,
     requisitions: backupData.data.requisitions?.length || 0,
-    event_logs: backupData.data.event_logs?.length || 0,
+    event_logs: 0,
   };
-
-  if (backupData.data.event_logs) {
-    await setEventLogBackupData({
-      eventLogs: backupData.data.event_logs,
-    });
-  }
 
   // Registar evento de restauro
   logRestoreExecuted(adminId, adminName, recordCounts);

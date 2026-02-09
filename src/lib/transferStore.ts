@@ -6,6 +6,7 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import { Transfer, TransferStatus, TransferItem } from '@/types';
+import { createMovementAsync } from './stockStore';
 
 // ========== QUERY FUNCTIONS (SUPABASE) ==========
 
@@ -145,36 +146,16 @@ export async function createTransferAsync(data: CreateTransferData): Promise<Tra
   
   // Create transfer_out movements from source
   for (const item of data.items) {
-    const { data: movement, error } = await supabase
-      .from('stock_movements')
-      .insert({
-        movement_type: 'transfer_out',
-        batch_id: item.batch_id,
-        product_id: item.product_id,
-        quantity: item.quantity,
-        unit_price: item.unit_cost,
-        department_id: data.from_department_id,
-        created_by: data.user_id,
-        notes: data.notes,
-      })
-      .select()
-      .single();
-
-    if (error) throw error;
-
-    // Update batch quantity
-    const { data: batch } = await supabase
-      .from('batches')
-      .select('quantity')
-      .eq('id', item.batch_id)
-      .single();
-
-    if (batch) {
-      await supabase
-        .from('batches')
-        .update({ quantity: batch.quantity - item.quantity })
-        .eq('id', item.batch_id);
-    }
+    const movement = await createMovementAsync({
+      type: 'transfer_out',
+      batch_id: item.batch_id,
+      product_id: item.product_id,
+      quantity: item.quantity,
+      unit_cost: item.unit_cost,
+      department_id: data.from_department_id,
+      user_id: data.user_id,
+      notes: data.notes,
+    });
 
     transferItems.push({
       id: movement.id,
@@ -188,20 +169,16 @@ export async function createTransferAsync(data: CreateTransferData): Promise<Tra
 
   // Create transfer_in movements to destination
   for (const item of data.items) {
-    const { error } = await supabase
-      .from('stock_movements')
-      .insert({
-        movement_type: 'transfer_in',
-        batch_id: item.batch_id,
-        product_id: item.product_id,
-        quantity: item.quantity,
-        unit_price: item.unit_cost,
-        department_id: data.to_department_id,
-        created_by: data.user_id,
-        notes: data.notes,
-      });
-
-    if (error) throw error;
+    await createMovementAsync({
+      type: 'transfer_in',
+      batch_id: item.batch_id,
+      product_id: item.product_id,
+      quantity: item.quantity,
+      unit_cost: item.unit_cost,
+      department_id: data.to_department_id,
+      user_id: data.user_id,
+      notes: data.notes,
+    });
   }
 
   return {

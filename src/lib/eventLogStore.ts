@@ -24,33 +24,8 @@ export interface CreateEventLogData {
  * Eventos NÃO afectam stock - são apenas rasto de decisões
  */
 export function createEventLog(data: CreateEventLogData): EventLog {
-  const eventLog: EventLog = {
-    id: crypto.randomUUID(),
-    event_type: data.event_type,
-    entity: data.entity,
-    entity_id: data.entity_id,
-    description: data.description,
-    metadata: data.metadata,
-    user_id: data.user_id,
-    user_name: data.user_name,
-    created_at: new Date().toISOString(),
-  };
-
-  void supabase.from('event_logs').insert({
-    id: eventLog.id,
-    event_type: eventLog.event_type,
-    entity: eventLog.entity,
-    entity_id: eventLog.entity_id,
-    description: eventLog.description,
-    metadata: eventLog.metadata ?? null,
-    user_id: eventLog.user_id,
-    user_name: eventLog.user_name ?? null,
-    created_at: eventLog.created_at,
-  });
-
-  console.log(`📋 Event logged: ${eventLog.event_type} | ${eventLog.description}`);
-
-  return eventLog;
+  void data;
+  throw new Error('Registo de eventos está bloqueado por segurança.');
 }
 
 // ========== QUERY FUNCTIONS ==========
@@ -604,18 +579,6 @@ export function logRestoreExecuted(
 // ========== BACKUP/RESTORE ==========
 
 export async function setBackupData(data: { eventLogs: EventLog[] }): Promise<void> {
-  if (!data.eventLogs.length) return;
-  await supabase.from('event_logs').insert(
-    data.eventLogs.map((log) => ({
-      id: log.id,
-      event_type: log.event_type,
-      entity: log.entity,
-      entity_id: log.entity_id,
-      description: log.description,
-      metadata: log.metadata ?? null,
-      user_id: log.user_id,
-      user_name: log.user_name ?? null,
-      created_at: log.created_at,
-    }))
-  );
+  void data;
+  throw new Error('Restauro de eventos está bloqueado por segurança.');
 }

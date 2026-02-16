@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
+import { APP_DESCRIPTION, APP_DEVELOPER, APP_OWNER, APP_VERSION, APP_YEAR } from '@/lib/appInfo';
 import { 
   Settings, 
   Bell, 
@@ -287,7 +288,7 @@ export default function SettingsPage() {
                       <span className="text-sm font-medium">Organização</span>
                     </div>
                     <p className="text-sm text-muted-foreground">
-                      Sociedade Médica de Moçambique
+                      {APP_OWNER}
                     </p>
                   </div>
                 </div>
@@ -457,16 +458,32 @@ export default function SettingsPage() {
                   <Code className="h-8 w-8 text-primary" />
                 </div>
                 <h2 className="text-2xl font-bold">MediStock</h2>
-                <p className="text-muted-foreground">Sistema de Gestão de Stock Clínico</p>
-                <Badge className="mt-2">Versão 2.0</Badge>
+                <p className="text-muted-foreground">{APP_DESCRIPTION}</p>
+                <Badge className="mt-2">Versão {APP_VERSION}</Badge>
               </div>
               
               <Separator />
               
               <div className="space-y-4">
                 <div className="flex justify-between">
+                  <span className="text-muted-foreground">Proprietário</span>
+                  <span className="font-medium">{APP_OWNER}</span>
+                </div>
+                <div className="flex justify-between">
                   <span className="text-muted-foreground">Desenvolvido por</span>
-                  <span className="font-medium">Sociedade Médica de Moçambique</span>
+                  <span className="font-medium">{APP_DEVELOPER}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Descrição</span>
+                  <span className="font-medium">{APP_DESCRIPTION}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Versão</span>
+                  <span className="font-medium">{APP_VERSION}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Ano</span>
+                  <span className="font-medium">{APP_YEAR}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Licença</span>

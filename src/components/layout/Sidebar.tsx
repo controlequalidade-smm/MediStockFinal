@@ -24,6 +24,7 @@
 
 import { NavLink } from '@/components/NavLink';
 import { useAuth } from '@/contexts/AuthContext';
+import { APP_DESCRIPTION, APP_DEVELOPER, APP_OWNER, APP_VERSION, APP_YEAR } from '@/lib/appInfo';
 import { cn } from '@/lib/utils';
 import {
   LayoutDashboard,
@@ -262,7 +263,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
             <img src={logo} alt="SMMed Logo" className="w-9 h-9 object-contain" />
             <div>
               <h1 className="font-semibold text-sidebar-foreground">MediStock</h1>
-              <p className="text-xs text-sidebar-foreground/60">v1.0.0</p>
+              <p className="text-xs text-sidebar-foreground/60">Versão {APP_VERSION}</p>
             </div>
           </div>
           <Button 
@@ -313,9 +314,13 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
 
         {/* Footer */}
         <div className="px-4 py-3 border-t border-sidebar-border">
-          <p className="text-xs text-sidebar-foreground/50 text-center">
-            © 2026 SMM - v1.0.0
-          </p>
+          <div className="space-y-1 text-xs text-sidebar-foreground/50">
+            <p>Proprietário: {APP_OWNER}</p>
+            <p>Desenvolvido por: {APP_DEVELOPER}</p>
+            <p>Descrição: {APP_DESCRIPTION}</p>
+            <p>Versão: {APP_VERSION}</p>
+            <p>Ano: {APP_YEAR}</p>
+          </div>
         </div>
       </aside>
     </>

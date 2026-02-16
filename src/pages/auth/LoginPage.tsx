@@ -13,6 +13,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Loader2, AlertCircle, Mail, Lock, User } from 'lucide-react';
 import logo from '@/assets/logo.png';
+import { APP_OWNER, APP_YEAR } from '@/lib/appInfo';
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -247,7 +248,7 @@ export default function LoginPage() {
         </Card>
 
         <p className="text-center text-xs text-muted-foreground mt-6">
-          © 2024 Sociedade Médica de Moçambique, SA
+          © {APP_YEAR} {APP_OWNER}
         </p>
       </div>
     </div>

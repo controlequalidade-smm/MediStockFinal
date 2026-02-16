@@ -10,6 +10,7 @@ import { Header } from './Header';
 import { Sidebar } from './Sidebar';
 import { Loader2 } from 'lucide-react';
 import logo from '@/assets/logo.png';
+import { APP_OWNER, APP_VERSION, APP_YEAR } from '@/lib/appInfo';
 
 export function MainLayout() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -47,13 +48,13 @@ export function MainLayout() {
         {/* Footer com logótipo */}
         <footer className="border-t px-4 py-3 bg-card">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <div className="flex items-center gap-2">
-              <img src={logo} alt="SMMed" className="w-5 h-5" />
-              <span>© 2024 Sociedade Médica de Moçambique</span>
-            </div>
-            <span>MediStock v1.0.0</span>
+          <div className="flex items-center gap-2">
+            <img src={logo} alt="SMMed" className="w-5 h-5" />
+            <span>© {APP_YEAR} {APP_OWNER}</span>
           </div>
-        </footer>
+          <span>Versão {APP_VERSION}</span>
+        </div>
+      </footer>
       </div>
     </div>
   );

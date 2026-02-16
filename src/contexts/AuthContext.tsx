@@ -1,6 +1,6 @@
 // ============================================
 // MediStock - Contexto de Autenticação
-// Autenticação real com Lovable Cloud
+// Autenticação real
 // TODOS os IDs são UUID strings
 // ============================================
 //

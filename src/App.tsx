@@ -9,7 +9,7 @@ import LoginPage from "@/pages/auth/LoginPage";
 import DashboardPage from "@/pages/dashboard/DashboardPage";
 import { MovementsPage, StockEntryPage, StockExitPage } from "@/pages/movements";
 import { TransfersPage } from "@/pages/transfers";
-import { ProductsPage, CategoriesPage, DepartmentsPage, UsersPage, SuppliersPage, DepartmentProductSettingsPage } from "@/pages/management";
+import { ProductsPage, CategoriesPage, DepartmentsPage, UsersPage, SuppliersPage, DepartmentProductSettingsPage, BulkImportStockInitPage } from "@/pages/management";
 import { StockPage, BatchesPage } from "@/pages/stock";
 import { ReportsPage } from "@/pages/reports";
 import { RequisitionsPage, RequisitionDetailPage } from "@/pages/requisitions";
@@ -51,6 +51,7 @@ const App = () => (
               <Route path="/departments" element={<DepartmentsPage />} />
               <Route path="/suppliers" element={<SuppliersPage />} />
               <Route path="/stock-settings" element={<DepartmentProductSettingsPage />} />
+              <Route path="/bulk-import-stock-init" element={<BulkImportStockInitPage />} />
               <Route path="/users" element={<UsersPage />} />
               <Route path="/reports" element={<ReportsPage />} />
               <Route path="/settings" element={<SettingsPage />} />

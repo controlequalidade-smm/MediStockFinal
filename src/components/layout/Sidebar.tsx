@@ -47,6 +47,7 @@ import {
   Shield,
   HardDrive,
   DollarSign,
+  Upload,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import logo from '@/assets/logo.png';
@@ -159,6 +160,12 @@ const navigation: NavGroup[] = [
         title: 'Config. Stock', 
         href: '/stock-settings', 
         icon: SlidersHorizontal,
+        roles: ['super_admin', 'admin'],
+      },
+      { 
+        title: 'Importação em Massa (Stock Inicial)', 
+        href: '/bulk-import-stock-init', 
+        icon: Upload,
         roles: ['super_admin', 'admin'],
       },
     ],

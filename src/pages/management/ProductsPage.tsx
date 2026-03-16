@@ -4,7 +4,7 @@
 // ============================================
 
 import { useState, useEffect } from 'react';
-import { Plus, Search, Edit, Trash2, Package, Eye } from 'lucide-react';
+import { Plus, Search, Edit, Trash2, Package } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -78,7 +78,8 @@ export default function ProductsPage() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [formData, setFormData] = useState<ProductFormData>(emptyForm);
 
-  const canManage = hasRole(['super_admin', 'admin', 'pharmacy_manager', 'pharmacy_technician']);
+  const canCreate = hasRole(['super_admin', 'admin']);
+  const canEditMetadata = hasRole('super_admin');
 
   useEffect(() => {
     loadData();
@@ -115,6 +116,10 @@ export default function ProductsPage() {
 
   const handleCreate = () => { setSelectedProduct(null); setFormData(emptyForm); setIsDialogOpen(true); };
   const handleEdit = (product: Product) => {
+    if (!canEditMetadata) {
+      toast({ title: 'Acesso negado', description: 'Apenas Super Admin pode editar metadados do produto.', variant: 'destructive' });
+      return;
+    }
     setSelectedProduct(product);
     setFormData({ name: product.name, sku: product.sku || '', description: product.description || '', category_id: product.category_id || '', unit: product.unit || 'un' });
     setIsDialogOpen(true);
@@ -139,11 +144,25 @@ export default function ProductsPage() {
     e.preventDefault();
     try {
       if (selectedProduct) {
-        const { data, error } = await supabase.from('products').update({
-          name: formData.name, sku: formData.sku || null, description: formData.description || null,
-          category_id: formData.category_id || null, unit: formData.unit,
-        }).eq('id', selectedProduct.id).select('*, categories(name)').single();
+        if (!canEditMetadata) {
+          toast({ title: 'Acesso negado', description: 'Apenas Super Admin pode editar metadados do produto.', variant: 'destructive' });
+          return;
+        }
+        const { error } = await supabase.rpc('rpc_superadmin_update_product_metadata', {
+          _product_id: selectedProduct.id,
+          _name: formData.name,
+          _description: formData.description || null,
+          _unit_of_measure: formData.unit,
+          _category_id: formData.category_id || null,
+          _sku: formData.sku.trim() ? formData.sku.trim() : null,
+        });
         if (error) throw error;
+        const { data, error: refetchError } = await supabase
+          .from('products')
+          .select('*, categories(name)')
+          .eq('id', selectedProduct.id)
+          .single();
+        if (refetchError) throw refetchError;
         setProducts(products.map((p) => p.id === selectedProduct.id ? data : p));
         toast({ title: 'Produto actualizado', description: `${formData.name} foi actualizado.` });
       } else {
@@ -157,7 +176,11 @@ export default function ProductsPage() {
       }
       setIsDialogOpen(false);
     } catch (error) {
-      toast({ title: 'Erro', description: 'Não foi possível guardar o produto.', variant: 'destructive' });
+      if (selectedProduct) {
+        toast({ title: 'Erro', description: 'Apenas Super Admin pode editar metadados do produto.', variant: 'destructive' });
+      } else {
+        toast({ title: 'Erro', description: 'Não foi possível guardar o produto.', variant: 'destructive' });
+      }
     }
   };
 
@@ -165,7 +188,7 @@ export default function ProductsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div><h1 className="text-2xl font-bold">Produtos</h1><p className="text-muted-foreground">Gestão do catálogo</p></div>
-        {canManage && <Button onClick={handleCreate} className="gap-2"><Plus className="h-4 w-4" />Novo Produto</Button>}
+        {canCreate && <Button onClick={handleCreate} className="gap-2"><Plus className="h-4 w-4" />Novo Produto</Button>}
       </div>
       <Card><CardContent className="pt-6">
         <div className="flex flex-col sm:flex-row gap-4">
@@ -175,12 +198,12 @@ export default function ProductsPage() {
         </div>
       </CardContent></Card>
       <Card><CardHeader><CardTitle className="flex items-center gap-2"><Package className="h-5 w-5" />Produtos ({filteredProducts.length})</CardTitle></CardHeader>
-        <CardContent><Table><TableHeader><TableRow><TableHead>SKU</TableHead><TableHead>Nome</TableHead><TableHead>Categoria</TableHead><TableHead>Unidade</TableHead><TableHead>Stock</TableHead>{canManage && <TableHead className="text-right">Acções</TableHead>}</TableRow></TableHeader>
+        <CardContent><Table><TableHeader><TableRow><TableHead>SKU</TableHead><TableHead>Nome</TableHead><TableHead>Categoria</TableHead><TableHead>Unidade</TableHead><TableHead>Stock</TableHead>{canEditMetadata && <TableHead className="text-right">Acções</TableHead>}</TableRow></TableHeader>
           <TableBody>{isLoading ? <TableRow><TableCell colSpan={6} className="text-center py-8">A carregar...</TableCell></TableRow> :
             filteredProducts.length === 0 ? <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">Nenhum produto</TableCell></TableRow> :
             filteredProducts.map((p) => <TableRow key={p.id}><TableCell className="font-mono text-sm">{p.sku || '-'}</TableCell><TableCell className="font-medium">{p.name}</TableCell>
               <TableCell>{p.categories?.name || '-'}</TableCell><TableCell>{p.unit}</TableCell><TableCell>{p.current_stock ?? 0}</TableCell>
-              {canManage && <TableCell className="text-right"><div className="flex justify-end gap-1"><Button variant="ghost" size="icon" onClick={() => handleEdit(p)}><Edit className="h-4 w-4" /></Button>
+              {canEditMetadata && <TableCell className="text-right"><div className="flex justify-end gap-1"><Button variant="ghost" size="icon" onClick={() => handleEdit(p)}><Edit className="h-4 w-4" /></Button>
                 <Button variant="ghost" size="icon" onClick={() => handleDelete(p)}><Trash2 className="h-4 w-4 text-destructive" /></Button></div></TableCell>}</TableRow>)}</TableBody></Table></CardContent></Card>
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}><DialogContent><DialogHeader><DialogTitle>{selectedProduct ? 'Editar' : 'Novo'} Produto</DialogTitle></DialogHeader>
         <form onSubmit={handleSubmit}><div className="grid gap-4 py-4">

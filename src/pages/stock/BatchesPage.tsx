@@ -3,18 +3,24 @@
 // Lotes carregados do Supabase
 // ============================================
 
-import { useState, useEffect } from 'react';
-import { Search, Boxes, Calendar, Loader2 } from 'lucide-react';
+import { useState, useEffect, useCallback } from 'react';
+import { Search, Boxes, Calendar, Loader2, Edit } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Combobox } from '@/components/ui/combobox';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useAuth } from '@/contexts/AuthContext';
 import { Batch, BatchStatus } from '@/types';
 import { format, differenceInDays } from 'date-fns';
 import { pt } from 'date-fns/locale';
 import { getAllBatchesAsync } from '@/lib/stockStore';
+import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 
 const statusLabels: Record<BatchStatus, string> = { 
   valid: 'Válido', 
@@ -36,31 +42,84 @@ const statusOptions = [
 ];
 
 export default function BatchesPage() {
+  const { toast } = useToast();
   const { user } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
   const [allBatches, setAllBatches] = useState<Batch[]>([]);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [selectedBatch, setSelectedBatch] = useState<Batch | null>(null);
+  const [editBatchNumber, setEditBatchNumber] = useState('');
+  const [editExpiryDate, setEditExpiryDate] = useState('');
+  const [editReason, setEditReason] = useState('');
+  const isSuperAdmin = user?.role === 'super_admin';
 
   // Future: filter by department if needed
   const _isDepartmentUser = user?.role === 'department_technician';
   
-  // Load batches from Supabase
-  useEffect(() => {
-    async function loadBatches() {
-      setIsLoading(true);
-      try {
-        const batches = await getAllBatchesAsync();
-        setAllBatches(batches);
-      } catch (error) {
-        console.error('Error loading batches:', error);
-      } finally {
-        setIsLoading(false);
-      }
+  const loadBatches = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const batches = await getAllBatchesAsync();
+      setAllBatches(batches);
+    } catch (error) {
+      console.error('Error loading batches:', error);
+      toast({ title: 'Erro', description: 'Não foi possível carregar lotes.', variant: 'destructive' });
+    } finally {
+      setIsLoading(false);
     }
+  }, [toast]);
 
+  useEffect(() => {
     loadBatches();
-  }, []);
+  }, [loadBatches]);
+
+  const handleEditBatch = (batch: Batch) => {
+    if (!isSuperAdmin) {
+      toast({ title: 'Acesso negado', description: 'Apenas Super Admin pode editar metadados do lote.', variant: 'destructive' });
+      return;
+    }
+    setSelectedBatch(batch);
+    setEditBatchNumber(batch.batch_number);
+    setEditExpiryDate(batch.expiry_date ? batch.expiry_date.slice(0, 10) : '');
+    setEditReason('');
+    setIsEditDialogOpen(true);
+  };
+
+  const handleSaveBatchMetadata = async () => {
+    if (!selectedBatch) return;
+    if (!isSuperAdmin) {
+      toast({ title: 'Acesso negado', description: 'Apenas Super Admin pode editar metadados do lote.', variant: 'destructive' });
+      return;
+    }
+    if (!editBatchNumber.trim()) {
+      toast({ title: 'Erro', description: 'Número do lote é obrigatório.', variant: 'destructive' });
+      return;
+    }
+    if (!editReason.trim()) {
+      toast({ title: 'Erro', description: 'Motivo é obrigatório.', variant: 'destructive' });
+      return;
+    }
+    try {
+      setIsSaving(true);
+      const { error } = await supabase.rpc('rpc_superadmin_update_batch_metadata', {
+        _batch_id: selectedBatch.id,
+        _batch_number: editBatchNumber.trim(),
+        _expiry_date: editExpiryDate || null,
+        _notes: editReason.trim(),
+      });
+      if (error) throw error;
+      toast({ title: 'Lote actualizado', description: 'Metadados do lote actualizados com sucesso.' });
+      setIsEditDialogOpen(false);
+      await loadBatches();
+    } catch (error) {
+      toast({ title: 'Erro', description: 'Não foi possível actualizar metadados do lote.', variant: 'destructive' });
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   const filteredBatches = allBatches.filter((batch) => {
     const matchesSearch = batch.product_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -166,6 +225,7 @@ export default function BatchesPage() {
                   <TableHead className="text-right">Valor Total</TableHead>
                   <TableHead>Validade</TableHead>
                   <TableHead>Estado</TableHead>
+                  {isSuperAdmin && <TableHead className="text-right">Acções</TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -205,12 +265,20 @@ export default function BatchesPage() {
                           {statusLabels[batch.status]}
                         </Badge>
                       </TableCell>
+                      {isSuperAdmin && (
+                        <TableCell className="text-right">
+                          <Button variant="outline" size="sm" onClick={() => handleEditBatch(batch)} className="gap-2">
+                            <Edit className="h-4 w-4" />
+                            Editar lote
+                          </Button>
+                        </TableCell>
+                      )}
                     </TableRow>
                   );
                 })}
                 {filteredBatches.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={isSuperAdmin ? 10 : 9} className="text-center py-8 text-muted-foreground">
                       Nenhum lote encontrado
                     </TableCell>
                   </TableRow>
@@ -220,6 +288,31 @@ export default function BatchesPage() {
           </div>
         </CardContent>
       </Card>
+      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Editar lote</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-2">
+              <Label htmlFor="batch_number">Número do lote</Label>
+              <Input id="batch_number" value={editBatchNumber} onChange={(e) => setEditBatchNumber(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="expiry_date">Validade</Label>
+              <Input id="expiry_date" type="date" value={editExpiryDate} onChange={(e) => setEditExpiryDate(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="reason">Motivo</Label>
+              <Textarea id="reason" value={editReason} onChange={(e) => setEditReason(e.target.value)} rows={3} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setIsEditDialogOpen(false)} disabled={isSaving}>Cancelar</Button>
+            <Button type="button" onClick={handleSaveBatchMetadata} disabled={isSaving}>Guardar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

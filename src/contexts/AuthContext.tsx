@@ -25,14 +25,15 @@ import { supabase } from '@/integrations/supabase/client';
 import { User as SupabaseUser, Session } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
 
-type AppRole = Database['public']['Enums']['app_role'];
+type AppRole = Database['public']['Enums']['app_role'] | 'director';
 
 // Roles suportados pelo sistema
-export type UserRole = 'super_admin' | 'admin' | 'manager' | 'pharmacy_manager' | 'pharmacy_technician' | 'department_technician';
+export type UserRole = 'super_admin' | 'director' | 'admin' | 'manager' | 'pharmacy_manager' | 'pharmacy_technician' | 'department_technician';
 
 // Mapeamento de roles do banco para roles do sistema
 const roleMapping: Record<AppRole, UserRole> = {
   'super_admin': 'super_admin',
+  'director': 'director',
   'admin': 'admin',
   'manager': 'manager',
   'pharmacy_manager': 'pharmacy_manager',

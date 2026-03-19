@@ -8,6 +8,7 @@
 
 export type UserRole = 
   | 'super_admin' 
+  | 'director'
   | 'admin' 
   | 'manager' 
   | 'pharmacy_manager'

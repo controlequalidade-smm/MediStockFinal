@@ -31,7 +31,8 @@ export default function FinanceDashboardPage() {
   const [margin, setMargin] = useState(0);
   const [cost, setCost] = useState(0);
 
-  const isAdmin = hasRole(['super_admin', 'admin', 'pharmacy_manager', 'pharmacy_technician']);
+  const canReadGlobal = hasRole(['super_admin', 'director']);
+  const canFinanceReadAllDepartments = canReadGlobal || hasRole(['admin', 'pharmacy_manager', 'pharmacy_technician']);
   const userDepartmentId = user?.primary_department_id || '';
 
   useEffect(() => {
@@ -41,7 +42,7 @@ export default function FinanceDashboardPage() {
         const [deptData, salesData, featuresRes] = await Promise.all([
           getDepartmentsAsync(),
           getSalesAsync({
-            department_id: filterDepartment || (isAdmin ? undefined : userDepartmentId),
+            department_id: filterDepartment || (canFinanceReadAllDepartments ? undefined : userDepartmentId),
             from_date: filterFrom || undefined,
             to_date: filterTo || undefined,
           }),
@@ -91,13 +92,13 @@ export default function FinanceDashboardPage() {
     }
 
     loadFinanceData();
-  }, [filterDepartment, filterFrom, filterTo, isAdmin, userDepartmentId, toast]);
+  }, [filterDepartment, filterFrom, filterTo, canFinanceReadAllDepartments, userDepartmentId, toast]);
 
   const financeEnabledForUser = useMemo(() => {
-    if (isAdmin) return true;
+    if (canFinanceReadAllDepartments) return true;
     if (!userDepartmentId) return false;
     return financeEnabledDepts.has(userDepartmentId);
-  }, [financeEnabledDepts, userDepartmentId, isAdmin]);
+  }, [financeEnabledDepts, userDepartmentId, canFinanceReadAllDepartments]);
 
   if (!financeEnabledForUser) {
     return (
@@ -129,7 +130,7 @@ export default function FinanceDashboardPage() {
           <CardTitle>Filtros</CardTitle>
         </CardHeader>
         <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {isAdmin && (
+          {canFinanceReadAllDepartments && (
             <div className="space-y-2">
               <Label>Departamento</Label>
               <Combobox options={departments} value={filterDepartment} onValueChange={setFilterDepartment} />

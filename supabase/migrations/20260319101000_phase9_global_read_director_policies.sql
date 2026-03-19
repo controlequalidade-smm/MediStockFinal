@@ -1,5 +1,3 @@
-"ALTER TYPE public.app_role ADD VALUE IF NOT EXISTS 'director';"
-
 DROP POLICY IF EXISTS "Authenticated can view departments" ON public.departments;
 CREATE POLICY "Authenticated can view departments"
 ON public.departments

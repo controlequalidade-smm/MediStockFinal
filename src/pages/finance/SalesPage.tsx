@@ -68,7 +68,9 @@ export default function SalesPage() {
     unit_price: string;
   }>>([{ product_id: '', batch_id: '', quantity: '', unit_price: '' }]);
 
-  const isAdmin = hasRole(['super_admin', 'admin', 'pharmacy_manager', 'pharmacy_technician']);
+  const canReadGlobal = hasRole(['super_admin', 'director']);
+  const canWriteSales = hasRole(['super_admin', 'admin', 'pharmacy_manager', 'pharmacy_technician']);
+  const canFilterDepartment = canReadGlobal || canWriteSales;
   const userDepartmentId = user?.primary_department_id || '';
 
   useEffect(() => {
@@ -80,7 +82,7 @@ export default function SalesPage() {
           getProductsAsync(),
           getBatchesAsync(),
           getSalesAsync({
-            department_id: filterDepartment || (isAdmin ? undefined : userDepartmentId),
+            department_id: filterDepartment || (canFilterDepartment ? undefined : userDepartmentId),
             from_date: filterFrom || undefined,
             to_date: filterTo || undefined,
           }),
@@ -109,7 +111,7 @@ export default function SalesPage() {
         });
         setFinanceEnabledDepts(enabled);
 
-        if (!isAdmin && userDepartmentId) {
+        if (!canFilterDepartment && userDepartmentId) {
           setFormDepartment(userDepartmentId);
         }
       } catch (error) {
@@ -121,12 +123,12 @@ export default function SalesPage() {
     }
 
     loadData();
-  }, [isAdmin, userDepartmentId, toast, filterDepartment, filterFrom, filterTo]);
+  }, [canFilterDepartment, userDepartmentId, toast, filterDepartment, filterFrom, filterTo]);
 
   const financeEnabledForUser = useMemo(() => {
     if (!userDepartmentId) return false;
-    return financeEnabledDepts.has(userDepartmentId) || isAdmin;
-  }, [financeEnabledDepts, userDepartmentId, isAdmin]);
+    return financeEnabledDepts.has(userDepartmentId) || canWriteSales || canReadGlobal;
+  }, [financeEnabledDepts, userDepartmentId, canWriteSales, canReadGlobal]);
 
   const totalValue = useMemo(() => {
     return items.reduce((acc, item) => {
@@ -212,17 +214,21 @@ export default function SalesPage() {
   };
 
   const handleCreateSale = async () => {
-    const departmentId = isAdmin ? formDepartment : userDepartmentId;
+    const departmentId = canFilterDepartment ? formDepartment : userDepartmentId;
     if (!departmentId) {
       toast({ title: 'Erro', description: 'Seleccione o departamento.', variant: 'destructive' });
       return;
     }
-    if (!isAdmin && !financeEnabledDepts.has(departmentId)) {
+    if (!canReadGlobal && !canWriteSales && !financeEnabledDepts.has(departmentId)) {
       toast({
         title: 'Módulo financeiro inactivo',
         description: 'Este departamento não tem o módulo financeiro activado.',
         variant: 'destructive',
       });
+      return;
+    }
+    if (!canWriteSales) {
+      toast({ title: 'Acesso restrito', description: 'Perfil sem permissões para registar vendas.', variant: 'destructive' });
       return;
     }
     const validItems = items
@@ -254,8 +260,9 @@ export default function SalesPage() {
       setTax('0');
       setIsDialogOpen(false);
       toast({ title: 'Venda registada', description: 'Venda criada com sucesso.' });
-    } catch (error: any) {
-      toast({ title: 'Erro', description: error.message || 'Não foi possível criar a venda.', variant: 'destructive' });
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Não foi possível criar a venda.';
+      toast({ title: 'Erro', description: message, variant: 'destructive' });
     }
   };
 
@@ -282,7 +289,7 @@ export default function SalesPage() {
           <h1 className="text-2xl font-bold">Vendas</h1>
           <p className="text-muted-foreground">Registo de vendas e receitas</p>
         </div>
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        {canWriteSales && <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button className="gap-2"><Plus className="h-4 w-4" />Nova Venda</Button>
           </DialogTrigger>
@@ -292,7 +299,7 @@ export default function SalesPage() {
               <DialogDescription>Registe itens vendidos com preços e quantidades.</DialogDescription>
             </DialogHeader>
             <div className="space-y-4">
-              {isAdmin && (
+              {canFilterDepartment && (
                 <div className="space-y-2">
                   <Label>Departamento</Label>
                   <Combobox options={departments} value={formDepartment} onValueChange={setFormDepartment} />
@@ -361,7 +368,7 @@ export default function SalesPage() {
               <Button onClick={handleCreateSale}>Guardar</Button>
             </DialogFooter>
           </DialogContent>
-        </Dialog>
+        </Dialog>}
       </div>
 
       <Card>
@@ -369,7 +376,7 @@ export default function SalesPage() {
           <CardTitle>Filtros</CardTitle>
         </CardHeader>
         <CardContent className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          {isAdmin && (
+          {canFilterDepartment && (
             <div className="space-y-2">
               <Label>Departamento</Label>
               <Combobox options={departments} value={filterDepartment} onValueChange={setFilterDepartment} />

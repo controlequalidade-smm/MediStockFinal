@@ -24,6 +24,7 @@
 
 import { NavLink } from '@/components/NavLink';
 import { useAuth } from '@/contexts/AuthContext';
+import type { UserRole } from '@/contexts/AuthContext';
 import { APP_DESCRIPTION, APP_DEVELOPER, APP_OWNER, APP_VERSION, APP_YEAR } from '@/lib/appInfo';
 import { cn } from '@/lib/utils';
 import {
@@ -56,7 +57,7 @@ interface NavItem {
   title: string;
   href: string;
   icon: React.ElementType;
-  roles?: string[];
+  roles?: UserRole[];
 }
 
 interface NavGroup {
@@ -154,7 +155,7 @@ const navigation: NavGroup[] = [
         title: 'Utilizadores', 
         href: '/users', 
         icon: Users,
-        roles: ['super_admin', 'admin'],
+        roles: ['super_admin', 'admin', 'director'],
       },
       { 
         title: 'Config. Stock', 
@@ -187,13 +188,13 @@ const navigation: NavGroup[] = [
         title: 'Dashboard',
         href: '/finance',
         icon: DollarSign,
-        roles: ['super_admin', 'admin', 'pharmacy_manager', 'pharmacy_technician', 'department_technician'],
+        roles: ['super_admin', 'director', 'admin', 'pharmacy_manager', 'pharmacy_technician', 'department_technician'],
       },
       {
         title: 'Vendas',
         href: '/sales',
         icon: DollarSign,
-        roles: ['super_admin', 'admin', 'pharmacy_manager', 'pharmacy_technician', 'department_technician'],
+        roles: ['super_admin', 'director', 'admin', 'pharmacy_manager', 'pharmacy_technician', 'department_technician'],
       },
     ],
   },
@@ -232,7 +233,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
 
   const canAccess = (item: NavItem) => {
     if (!item.roles) return true;
-    return hasRole(item.roles as any);
+    return hasRole(item.roles);
   };
 
   const visibleGroups = navigation

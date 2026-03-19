@@ -26,10 +26,11 @@ interface UserProfile {
   role?: string;
 }
 
-type AppRole = 'super_admin' | 'admin' | 'manager' | 'pharmacy_manager' | 'pharmacy_technician' | 'department_technician' | 'user';
+type AppRole = 'super_admin' | 'director' | 'admin' | 'manager' | 'pharmacy_manager' | 'pharmacy_technician' | 'department_technician' | 'user';
 
 const roleLabels: Record<AppRole, string> = {
   super_admin: 'Super Admin',
+  director: 'Director',
   admin: 'Administrador',
   manager: 'Gestor (Leitura)',
   pharmacy_manager: 'Gestor de Farmácia',
@@ -40,6 +41,7 @@ const roleLabels: Record<AppRole, string> = {
 
 const roleOptions = [
   { value: 'super_admin', label: 'Super Admin' },
+  { value: 'director', label: 'Director (Leitura Global)' },
   { value: 'admin', label: 'Administrador' },
   { value: 'manager', label: 'Gestor (Leitura)' },
   { value: 'pharmacy_manager', label: 'Gestor de Farmácia' },
@@ -56,6 +58,7 @@ export default function UsersPage() {
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
   const [selectedRole, setSelectedRole] = useState<string>('department_technician');
 
+  const canView = hasRole(['super_admin', 'admin', 'director']);
   const canManage = hasRole(['super_admin', 'admin']);
 
   useEffect(() => { loadUsers(); }, []);
@@ -80,7 +83,7 @@ export default function UsersPage() {
     }
   }
 
-  if (!canManage) {
+  if (!canView) {
     return (
       <div className="flex items-center justify-center h-[60vh]">
         <Card className="max-w-md"><CardContent className="pt-6 text-center">
@@ -123,16 +126,16 @@ export default function UsersPage() {
       <Card><CardContent className="pt-6"><div className="relative max-w-md"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input placeholder="Pesquisar..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-9" /></div></CardContent></Card>
       <Card><CardHeader><CardTitle className="flex items-center gap-2"><Users className="h-5 w-5" />Utilizadores ({users.length})</CardTitle></CardHeader>
-        <CardContent><Table><TableHeader><TableRow><TableHead>Nome</TableHead><TableHead>Perfil</TableHead><TableHead>Criado em</TableHead><TableHead className="text-right">Acções</TableHead></TableRow></TableHeader>
-          <TableBody>{isLoading ? <TableRow><TableCell colSpan={4} className="text-center py-8">A carregar...</TableCell></TableRow> :
-            filteredUsers.length === 0 ? <TableRow><TableCell colSpan={4} className="text-center py-8 text-muted-foreground">Nenhum utilizador</TableCell></TableRow> :
+        <CardContent><Table><TableHeader><TableRow><TableHead>Nome</TableHead><TableHead>Perfil</TableHead><TableHead>Criado em</TableHead>{canManage && <TableHead className="text-right">Acções</TableHead>}</TableRow></TableHeader>
+          <TableBody>{isLoading ? <TableRow><TableCell colSpan={canManage ? 4 : 3} className="text-center py-8">A carregar...</TableCell></TableRow> :
+            filteredUsers.length === 0 ? <TableRow><TableCell colSpan={canManage ? 4 : 3} className="text-center py-8 text-muted-foreground">Nenhum utilizador</TableCell></TableRow> :
             filteredUsers.map((u) => <TableRow key={u.id}><TableCell className="font-medium">{u.full_name || 'Sem nome'}</TableCell>
               <TableCell><Badge variant="outline" className="gap-1"><Shield className="h-3 w-3" />{roleLabels[(u.role as AppRole) || 'user']}</Badge></TableCell>
               <TableCell>{new Date(u.created_at).toLocaleDateString('pt-MZ')}</TableCell>
-              <TableCell className="text-right"><Button variant="ghost" size="icon" onClick={() => handleEditRole(u)}><Edit className="h-4 w-4" /></Button></TableCell></TableRow>)}</TableBody></Table></CardContent></Card>
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}><DialogContent><DialogHeader><DialogTitle>Alterar Perfil</DialogTitle></DialogHeader>
+              {canManage && <TableCell className="text-right"><Button variant="ghost" size="icon" onClick={() => handleEditRole(u)}><Edit className="h-4 w-4" /></Button></TableCell>}</TableRow>)}</TableBody></Table></CardContent></Card>
+      {canManage && <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}><DialogContent><DialogHeader><DialogTitle>Alterar Perfil</DialogTitle></DialogHeader>
         <div className="py-4"><Label>Perfil</Label><Combobox options={roleOptions} value={selectedRole} onValueChange={setSelectedRole} placeholder="Seleccione..." /></div>
-        <DialogFooter><Button variant="outline" onClick={() => setIsDialogOpen(false)}>Cancelar</Button><Button onClick={handleSaveRole}>Guardar</Button></DialogFooter></DialogContent></Dialog>
+        <DialogFooter><Button variant="outline" onClick={() => setIsDialogOpen(false)}>Cancelar</Button><Button onClick={handleSaveRole}>Guardar</Button></DialogFooter></DialogContent></Dialog>}
     </div>
   );
 }

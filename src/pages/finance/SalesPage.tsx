@@ -50,6 +50,7 @@ export default function SalesPage() {
   }>>([]);
   const [departments, setDepartments] = useState<DepartmentOption[]>([]);
   const [financeEnabledDepts, setFinanceEnabledDepts] = useState<Set<string>>(new Set());
+  const [salesEnabledDepts, setSalesEnabledDepts] = useState<Set<string>>(new Set());
   const [products, setProducts] = useState<ProductOption[]>([]);
   const [batches, setBatches] = useState<BatchOption[]>([]);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -77,7 +78,7 @@ export default function SalesPage() {
     async function loadData() {
       setIsLoading(true);
       try {
-        const [deptData, productData, batchData, salesData, featuresRes] = await Promise.all([
+        const [deptData, productData, batchData, salesData, financeFeaturesRes, salesFeaturesRes] = await Promise.all([
           getDepartmentsAsync(),
           getProductsAsync(),
           getBatchesAsync(),
@@ -87,6 +88,7 @@ export default function SalesPage() {
             to_date: filterTo || undefined,
           }),
           supabase.from('department_features').select('department_id, enabled').eq('feature_key', 'finance'),
+          supabase.from('department_features').select('department_id, enabled').eq('feature_key', 'sales'),
         ]);
 
         setDepartments([
@@ -105,11 +107,17 @@ export default function SalesPage() {
         })));
         setSales(salesData);
 
-        const enabled = new Set<string>();
-        (featuresRes.data || []).forEach((f) => {
-          if (f.enabled) enabled.add(f.department_id);
+        const financeEnabled = new Set<string>();
+        (financeFeaturesRes.data || []).forEach((f) => {
+          if (f.enabled) financeEnabled.add(f.department_id);
         });
-        setFinanceEnabledDepts(enabled);
+        setFinanceEnabledDepts(financeEnabled);
+
+        const salesEnabled = new Set<string>();
+        (salesFeaturesRes.data || []).forEach((f) => {
+          if (f.enabled) salesEnabled.add(f.department_id);
+        });
+        setSalesEnabledDepts(salesEnabled);
 
         if (!canFilterDepartment && userDepartmentId) {
           setFormDepartment(userDepartmentId);
@@ -129,6 +137,10 @@ export default function SalesPage() {
     if (!userDepartmentId) return false;
     return financeEnabledDepts.has(userDepartmentId) || canWriteSales || canReadGlobal;
   }, [financeEnabledDepts, userDepartmentId, canWriteSales, canReadGlobal]);
+
+  const createDepartmentId = canFilterDepartment ? formDepartment : userDepartmentId;
+  const salesEnabledForCreate = Boolean(createDepartmentId) && salesEnabledDepts.has(createDepartmentId);
+  const canOpenCreateSale = canFilterDepartment ? salesEnabledDepts.size > 0 : salesEnabledForCreate;
 
   const totalValue = useMemo(() => {
     return items.reduce((acc, item) => {
@@ -219,16 +231,16 @@ export default function SalesPage() {
       toast({ title: 'Erro', description: 'Seleccione o departamento.', variant: 'destructive' });
       return;
     }
-    if (!canReadGlobal && !canWriteSales && !financeEnabledDepts.has(departmentId)) {
-      toast({
-        title: 'Módulo financeiro inactivo',
-        description: 'Este departamento não tem o módulo financeiro activado.',
-        variant: 'destructive',
-      });
-      return;
-    }
     if (!canWriteSales) {
       toast({ title: 'Acesso restrito', description: 'Perfil sem permissões para registar vendas.', variant: 'destructive' });
+      return;
+    }
+    if (!salesEnabledDepts.has(departmentId)) {
+      toast({
+        title: 'Módulo de vendas inactivo',
+        description: 'Este departamento não tem o módulo de vendas activado.',
+        variant: 'destructive',
+      });
       return;
     }
     const validItems = items
@@ -291,7 +303,7 @@ export default function SalesPage() {
         </div>
         {canWriteSales && <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
-            <Button className="gap-2"><Plus className="h-4 w-4" />Nova Venda</Button>
+            <Button className="gap-2" disabled={!canOpenCreateSale}><Plus className="h-4 w-4" />Nova Venda</Button>
           </DialogTrigger>
           <DialogContent className="max-w-3xl">
             <DialogHeader>
@@ -365,7 +377,7 @@ export default function SalesPage() {
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setIsDialogOpen(false)}>Cancelar</Button>
-              <Button onClick={handleCreateSale}>Guardar</Button>
+              <Button onClick={handleCreateSale} disabled={!salesEnabledForCreate}>Guardar</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>}

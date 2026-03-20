@@ -78,7 +78,7 @@ export default function ProductsPage() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [formData, setFormData] = useState<ProductFormData>(emptyForm);
 
-  const canCreate = hasRole(['super_admin', 'admin']);
+  const canCreate = hasRole(['super_admin', 'admin', 'pharmacy_manager']);
   const canEditMetadata = hasRole('super_admin');
 
   useEffect(() => {

@@ -102,14 +102,15 @@ export async function createSaleAsync(params: {
   department_id: string;
   items: SaleItemInput[];
   discount?: number;
-  tax?: number;
+  vat_rate?: number;
   notes?: string;
 }): Promise<SaleSummary> {
   const { data, error } = await supabase.rpc('create_sale', {
     _department_id: params.department_id,
     _items: params.items,
     _discount: params.discount ?? 0,
-    _tax: params.tax ?? 0,
+    _tax: 0,
+    _vat_rate: params.vat_rate ?? 0,
     _notes: params.notes ?? null,
   });
 

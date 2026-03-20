@@ -715,6 +715,7 @@ export type Database = {
           _items: Json
           _notes?: string | null
           _tax?: number
+          _vat_rate?: number
         }
         Returns: Database["public"]["Tables"]["sales"]["Row"]
       }

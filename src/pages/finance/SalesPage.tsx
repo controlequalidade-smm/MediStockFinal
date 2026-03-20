@@ -61,7 +61,7 @@ export default function SalesPage() {
 
   const [formDepartment, setFormDepartment] = useState('');
   const [discount, setDiscount] = useState('0');
-  const [tax, setTax] = useState('0');
+  const [vatRate, setVatRate] = useState('0');
   const [items, setItems] = useState<Array<{
     product_id: string;
     batch_id: string;
@@ -142,13 +142,19 @@ export default function SalesPage() {
   const salesEnabledForCreate = Boolean(createDepartmentId) && salesEnabledDepts.has(createDepartmentId);
   const canOpenCreateSale = canFilterDepartment ? salesEnabledDepts.size > 0 : salesEnabledForCreate;
 
-  const totalValue = useMemo(() => {
+  const subtotalValue = useMemo(() => {
     return items.reduce((acc, item) => {
       const qty = parseInt(item.quantity || '0');
       const price = parseFloat(item.unit_price || '0');
       return acc + qty * price;
     }, 0);
   }, [items]);
+
+  const discountValue = useMemo(() => parseFloat(discount || '0') || 0, [discount]);
+  const vatRateValue = useMemo(() => parseFloat(vatRate || '0') || 0, [vatRate]);
+  const taxableBaseValue = useMemo(() => Math.max(subtotalValue - discountValue, 0), [subtotalValue, discountValue]);
+  const vatAmountValue = useMemo(() => taxableBaseValue * (vatRateValue / 100), [taxableBaseValue, vatRateValue]);
+  const totalValue = useMemo(() => taxableBaseValue + vatAmountValue, [taxableBaseValue, vatAmountValue]);
 
   const exportRows = useMemo(
     () =>
@@ -175,7 +181,7 @@ export default function SalesPage() {
   };
 
   const exportCsv = () => {
-    const headers = ['Data', 'Departamento', 'Total', 'Desconto', 'Imposto'];
+    const headers = ['Data', 'Departamento', 'Total', 'Desconto', 'IVA'];
     const csv = [
       headers.join(','),
       ...exportRows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')),
@@ -184,7 +190,7 @@ export default function SalesPage() {
   };
 
   const exportPdf = () => {
-    const headers = ['Data', 'Departamento', 'Total', 'Desconto', 'Imposto'];
+    const headers = ['Data', 'Departamento', 'Total', 'Desconto', 'IVA'];
     const body = exportRows
       .map((r) => `<tr>${r.map((c) => `<td>${String(c)}</td>`).join('')}</tr>`)
       .join('');
@@ -261,15 +267,15 @@ export default function SalesPage() {
       await createSaleAsync({
         department_id: departmentId,
         items: validItems,
-        discount: parseFloat(discount || '0'),
-        tax: parseFloat(tax || '0'),
+        discount: discountValue,
+        vat_rate: vatRateValue,
       });
 
       const salesData = await getSalesAsync();
       setSales(salesData);
       setItems([{ product_id: '', batch_id: '', quantity: '', unit_price: '' }]);
       setDiscount('0');
-      setTax('0');
+      setVatRate('0');
       setIsDialogOpen(false);
       toast({ title: 'Venda registada', description: 'Venda criada com sucesso.' });
     } catch (error: unknown) {
@@ -360,14 +366,22 @@ export default function SalesPage() {
                 </div>
               ))}
               <Button variant="outline" onClick={handleAddItem}>Adicionar Item</Button>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
                 <div className="space-y-2">
                   <Label>Desconto</Label>
                   <Input value={discount} onChange={(e) => setDiscount(e.target.value)} type="number" min="0" step="0.01" />
                 </div>
                 <div className="space-y-2">
-                  <Label>Imposto</Label>
-                  <Input value={tax} onChange={(e) => setTax(e.target.value)} type="number" min="0" step="0.01" />
+                  <Label>IVA (%)</Label>
+                  <Input value={vatRate} onChange={(e) => setVatRate(e.target.value)} type="number" min="0" step="0.01" />
+                </div>
+                <div className="space-y-2">
+                  <Label>Subtotal</Label>
+                  <Input value={subtotalValue.toLocaleString('pt-MZ')} disabled />
+                </div>
+                <div className="space-y-2">
+                  <Label>IVA (valor)</Label>
+                  <Input value={vatAmountValue.toLocaleString('pt-MZ')} disabled />
                 </div>
                 <div className="space-y-2">
                   <Label>Total</Label>
@@ -428,7 +442,7 @@ export default function SalesPage() {
                 <TableHead>Departamento</TableHead>
                 <TableHead className="text-right">Total (MZN)</TableHead>
                 <TableHead className="text-right">Desconto</TableHead>
-                <TableHead className="text-right">Imposto</TableHead>
+                <TableHead className="text-right">IVA</TableHead>
                 <TableHead className="text-right">Detalhes</TableHead>
               </TableRow>
             </TableHeader>

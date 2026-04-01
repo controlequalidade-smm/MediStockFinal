@@ -17,6 +17,7 @@ import { FinanceDashboardPage, SalesDetailPage, SalesPage } from "@/pages/financ
 import { SettingsPage } from "@/pages/settings";
 import { SecurityEventsPage } from "@/pages/security";
 import { BackupPage } from "@/pages/backup";
+import AuditEventsPage from "@/pages/audit/AuditEventsPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -56,6 +57,7 @@ const App = () => (
               <Route path="/reports" element={<ReportsPage />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/security-events" element={<SecurityEventsPage />} />
+              <Route path="/audit-events" element={<AuditEventsPage />} />
               <Route path="/backup" element={<BackupPage />} />
             </Route>
             

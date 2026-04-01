@@ -49,6 +49,7 @@ import {
   HardDrive,
   DollarSign,
   Upload,
+  ScrollText,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import logo from '@/assets/logo.png';
@@ -206,6 +207,12 @@ const navigation: NavGroup[] = [
         href: '/security-events', 
         icon: Shield,
         roles: ['super_admin', 'admin'],
+      },
+      {
+        title: 'Auditoria',
+        href: '/audit-events',
+        icon: ScrollText,
+        roles: ['super_admin', 'director', 'admin', 'manager'],
       },
       { 
         title: 'Backup', 

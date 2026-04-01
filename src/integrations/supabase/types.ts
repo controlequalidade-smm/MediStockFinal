@@ -219,6 +219,65 @@ export type Database = {
         }
         Relationships: []
       }
+      audit_events: {
+        Row: {
+          action: string
+          actor_role: string
+          actor_user_id: string
+          correlation_id: string | null
+          created_at: string
+          department_id: string | null
+          entity: string
+          entity_id: string | null
+          id: string
+          ip: string | null
+          payload: Json
+          reason: string | null
+          request_id: string | null
+          user_agent: string | null
+        }
+        Insert: {
+          action: string
+          actor_role: string
+          actor_user_id: string
+          correlation_id?: string | null
+          created_at?: string
+          department_id?: string | null
+          entity: string
+          entity_id?: string | null
+          id?: string
+          ip?: string | null
+          payload?: Json
+          reason?: string | null
+          request_id?: string | null
+          user_agent?: string | null
+        }
+        Update: {
+          action?: string
+          actor_role?: string
+          actor_user_id?: string
+          correlation_id?: string | null
+          created_at?: string
+          department_id?: string | null
+          entity?: string
+          entity_id?: string | null
+          id?: string
+          ip?: string | null
+          payload?: Json
+          reason?: string | null
+          request_id?: string | null
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_events_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notifications: {
         Row: {
           created_at: string
@@ -719,6 +778,21 @@ export type Database = {
         }
         Returns: Database["public"]["Tables"]["sales"]["Row"]
       }
+      rpc_audit_log: {
+        Args: {
+          _action: string
+          _correlation_id?: string | null
+          _department_id?: string | null
+          _entity: string
+          _entity_id?: string | null
+          _ip?: string | null
+          _payload?: Json
+          _reason?: string | null
+          _request_id?: string | null
+          _user_agent?: string | null
+        }
+        Returns: string
+      }
       has_feature: {
         Args: {
           _department_id: string
@@ -728,7 +802,7 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "super_admin" | "admin" | "manager" | "pharmacy_manager" | "pharmacy_technician" | "department_technician" | "user"
+      app_role: "super_admin" | "director" | "admin" | "manager" | "pharmacy_manager" | "pharmacy_technician" | "department_technician" | "user"
     }
     CompositeTypes: {
       [_ in never]: never

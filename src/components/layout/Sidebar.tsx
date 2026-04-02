@@ -133,7 +133,7 @@ const navigation: NavGroup[] = [
         title: 'Categorias', 
         href: '/categories', 
         icon: Tags,
-        roles: ['super_admin', 'admin'],
+        roles: ['super_admin', 'admin', 'pharmacy_manager'],
       },
       { 
         title: 'Fornecedores', 

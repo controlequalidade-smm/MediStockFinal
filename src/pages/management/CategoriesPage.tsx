@@ -41,6 +41,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
+import {
+  canCreateCategory,
+  canDeleteCategory,
+  canEditCategory,
+} from '@/lib/permissions';
 
 interface Category {
   id: string;
@@ -61,7 +66,14 @@ const emptyForm: CategoryFormData = {
 };
 
 export default function CategoriesPage() {
-  const { hasRole } = useAuth();
+  const { user } = useAuth();
+  const role = user?.role;
+  const canCreate = canCreateCategory(role);
+  const canEdit = canEditCategory(role);
+  const canDelete = canDeleteCategory(role);
+  const showRowActions = canEdit || canDelete;
+  const tableColSpan = showRowActions ? 4 : 3;
+
   const [categories, setCategories] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -69,8 +81,6 @@ export default function CategoriesPage() {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
   const [formData, setFormData] = useState<CategoryFormData>(emptyForm);
-
-  const canManage = hasRole(['super_admin', 'admin']);
 
   // Load categories from Supabase
   useEffect(() => {
@@ -216,7 +226,7 @@ export default function CategoriesPage() {
           <h1 className="text-2xl font-bold text-foreground">Categorias</h1>
           <p className="text-muted-foreground">Gestão de categorias de produtos</p>
         </div>
-        {canManage && (
+        {canCreate && (
           <Button onClick={handleCreate} className="gap-2">
             <Plus className="h-4 w-4" />
             Nova Categoria
@@ -255,19 +265,19 @@ export default function CategoriesPage() {
                   <TableHead>Nome</TableHead>
                   <TableHead>Descrição</TableHead>
                   <TableHead>Criado em</TableHead>
-                  {canManage && <TableHead className="text-right">Acções</TableHead>}
+                  {showRowActions && <TableHead className="text-right">Acções</TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {isLoading ? (
                   <TableRow>
-                    <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={tableColSpan} className="text-center py-8 text-muted-foreground">
                       A carregar...
                     </TableCell>
                   </TableRow>
                 ) : filteredCategories.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={tableColSpan} className="text-center py-8 text-muted-foreground">
                       Nenhuma categoria encontrada
                     </TableCell>
                   </TableRow>
@@ -281,15 +291,19 @@ export default function CategoriesPage() {
                       <TableCell className="text-muted-foreground">
                         {new Date(category.created_at).toLocaleDateString('pt-MZ')}
                       </TableCell>
-                      {canManage && (
+                      {showRowActions && (
                         <TableCell className="text-right">
                           <div className="flex justify-end gap-2">
-                            <Button variant="ghost" size="icon" onClick={() => handleEdit(category)}>
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                            <Button variant="ghost" size="icon" onClick={() => handleDelete(category)}>
-                              <Trash2 className="h-4 w-4 text-destructive" />
-                            </Button>
+                            {canEdit && (
+                              <Button variant="ghost" size="icon" onClick={() => handleEdit(category)}>
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                            )}
+                            {canDelete && (
+                              <Button variant="ghost" size="icon" onClick={() => handleDelete(category)}>
+                                <Trash2 className="h-4 w-4 text-destructive" />
+                              </Button>
+                            )}
                           </div>
                         </TableCell>
                       )}

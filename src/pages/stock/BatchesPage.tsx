@@ -21,6 +21,7 @@ import { pt } from 'date-fns/locale';
 import { getAllBatchesAsync } from '@/lib/stockStore';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { canEditBatch } from '@/lib/permissions';
 
 const statusLabels: Record<BatchStatus, string> = { 
   valid: 'Válido', 
@@ -54,7 +55,7 @@ export default function BatchesPage() {
   const [editBatchNumber, setEditBatchNumber] = useState('');
   const [editExpiryDate, setEditExpiryDate] = useState('');
   const [editReason, setEditReason] = useState('');
-  const isSuperAdmin = user?.role === 'super_admin';
+  const canEdit = canEditBatch(user?.role);
 
   // Future: filter by department if needed
   const _isDepartmentUser = user?.role === 'department_technician';
@@ -77,8 +78,8 @@ export default function BatchesPage() {
   }, [loadBatches]);
 
   const handleEditBatch = (batch: Batch) => {
-    if (!isSuperAdmin) {
-      toast({ title: 'Acesso negado', description: 'Apenas Super Admin pode editar metadados do lote.', variant: 'destructive' });
+    if (!canEdit) {
+      toast({ title: 'Acesso negado', description: 'Perfil sem permissão para editar lotes.', variant: 'destructive' });
       return;
     }
     setSelectedBatch(batch);
@@ -90,8 +91,8 @@ export default function BatchesPage() {
 
   const handleSaveBatchMetadata = async () => {
     if (!selectedBatch) return;
-    if (!isSuperAdmin) {
-      toast({ title: 'Acesso negado', description: 'Apenas Super Admin pode editar metadados do lote.', variant: 'destructive' });
+    if (!canEdit) {
+      toast({ title: 'Acesso negado', description: 'Perfil sem permissão para editar lotes.', variant: 'destructive' });
       return;
     }
     if (!editBatchNumber.trim()) {
@@ -225,7 +226,7 @@ export default function BatchesPage() {
                   <TableHead className="text-right">Valor Total</TableHead>
                   <TableHead>Validade</TableHead>
                   <TableHead>Estado</TableHead>
-                  {isSuperAdmin && <TableHead className="text-right">Acções</TableHead>}
+                  {canEdit && <TableHead className="text-right">Acções</TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -265,7 +266,7 @@ export default function BatchesPage() {
                           {statusLabels[batch.status]}
                         </Badge>
                       </TableCell>
-                      {isSuperAdmin && (
+                      {canEdit && (
                         <TableCell className="text-right">
                           <Button variant="outline" size="sm" onClick={() => handleEditBatch(batch)} className="gap-2">
                             <Edit className="h-4 w-4" />
@@ -278,7 +279,7 @@ export default function BatchesPage() {
                 })}
                 {filteredBatches.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={isSuperAdmin ? 10 : 9} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={canEdit ? 10 : 9} className="text-center py-8 text-muted-foreground">
                       Nenhum lote encontrado
                     </TableCell>
                   </TableRow>

@@ -156,7 +156,7 @@ const navigation: NavGroup[] = [
         title: 'Utilizadores', 
         href: '/users', 
         icon: Users,
-        roles: ['super_admin', 'admin', 'director'],
+        roles: ['super_admin'],
       },
       { 
         title: 'Config. Stock', 

@@ -32,6 +32,7 @@ import {
   AlertTriangle,
   AlertCircle,
 } from 'lucide-react';
+import { canAdjustStock } from '@/lib/permissions';
 
 interface Product {
   id: string;
@@ -56,6 +57,7 @@ export default function StockExitPage() {
   const { toast } = useToast();
   const isManager = user?.role === 'manager';
   const isDepartmentTechnician = user?.role === 'department_technician';
+  const allowAdjustStock = canAdjustStock(user?.role);
   
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -142,7 +144,11 @@ export default function StockExitPage() {
   const exceedsStock = selectedBatch && requestedQuantity > selectedBatch.quantity;
 
   // Combobox options
-  const exitTypeOptions: ComboboxOption[] = EXIT_TYPES.map(type => ({
+  const availableExitTypes = EXIT_TYPES.filter((exitType) =>
+    exitType.value === 'adjustment_negative' ? allowAdjustStock : true
+  );
+
+  const exitTypeOptions: ComboboxOption[] = availableExitTypes.map(type => ({
     value: type.value,
     label: type.label,
     description: type.description,
@@ -170,7 +176,7 @@ export default function StockExitPage() {
   const validateForm = (): boolean => {
     const newErrors: Record<string, string> = {};
 
-    if (!formData.type) {
+    if (!formData.type || !availableExitTypes.some((exitType) => exitType.value === formData.type)) {
       newErrors.type = 'Seleccione o tipo de saída';
     }
     if (!formData.product_id) {

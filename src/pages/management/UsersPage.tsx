@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/label';
 import { toast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
+import { canManageUsers } from '@/lib/permissions';
 
 interface UserProfile {
   id: string;
@@ -50,7 +51,7 @@ const roleOptions = [
 ];
 
 export default function UsersPage() {
-  const { hasRole } = useAuth();
+  const { user } = useAuth();
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -58,8 +59,8 @@ export default function UsersPage() {
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
   const [selectedRole, setSelectedRole] = useState<string>('department_technician');
 
-  const canView = hasRole(['super_admin', 'admin', 'director']);
-  const canManage = hasRole(['super_admin', 'admin']);
+  const canManage = canManageUsers(user?.role);
+  const canView = canManage;
 
   useEffect(() => { loadUsers(); }, []);
 
@@ -89,7 +90,7 @@ export default function UsersPage() {
         <Card className="max-w-md"><CardContent className="pt-6 text-center">
           <AlertTriangle className="h-12 w-12 text-destructive mx-auto mb-4" />
           <h2 className="text-xl font-semibold mb-2">Acesso Restrito</h2>
-          <p className="text-muted-foreground">Esta página é acessível apenas a administradores.</p>
+          <p className="text-muted-foreground">Esta página é acessível apenas a super administradores.</p>
         </CardContent></Card>
       </div>
     );

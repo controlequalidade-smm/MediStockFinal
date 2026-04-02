@@ -17,6 +17,7 @@ import { createSaleAsync, getSalesAsync, SaleItemInput } from '@/lib/salesStore'
 import { supabase } from '@/integrations/supabase/client';
 import { Plus, ReceiptText, Eye } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { canCreateSale } from '@/lib/permissions';
 
 interface DepartmentOption {
   value: string;
@@ -70,7 +71,7 @@ export default function SalesPage() {
   }>>([{ product_id: '', batch_id: '', quantity: '', unit_price: '' }]);
 
   const canReadGlobal = hasRole(['super_admin', 'director']);
-  const canWriteSales = hasRole(['super_admin', 'admin', 'pharmacy_manager', 'pharmacy_technician']);
+  const canWriteSales = canCreateSale(user?.role);
   const canFilterDepartment = canReadGlobal || canWriteSales;
   const userDepartmentId = user?.primary_department_id || '';
 

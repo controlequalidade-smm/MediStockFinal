@@ -12,6 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { getDepartmentsAsync } from '@/lib/stockStore';
+import { canAccessAuditEvents } from '@/lib/permissions';
 
 type AuditEventRow = {
   id: string;
@@ -54,7 +55,7 @@ export default function AuditEventsPage() {
   const { user, hasRole } = useAuth();
   const { toast } = useToast();
 
-  const canAccess = hasRole(['super_admin', 'director', 'admin', 'manager']);
+  const canAccess = canAccessAuditEvents(user?.role);
   const isScopedUser = hasRole(['admin', 'manager']) && !hasRole(['super_admin', 'director']);
 
   const [isLoading, setIsLoading] = useState(true);

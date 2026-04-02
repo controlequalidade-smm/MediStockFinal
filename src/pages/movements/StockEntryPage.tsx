@@ -36,6 +36,7 @@ import {
   Building2,
   DollarSign,
 } from 'lucide-react';
+import { canAdjustStock, canCreateBatch } from '@/lib/permissions';
 
 interface Product {
   id: string;
@@ -74,6 +75,8 @@ export default function StockEntryPage() {
   const { toast } = useToast();
   const isManager = user?.role === 'manager';
   const isDepartmentTechnician = user?.role === 'department_technician';
+  const allowAdjustStock = canAdjustStock(user?.role);
+  const allowCreateBatch = canCreateBatch(user?.role);
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -163,11 +166,20 @@ export default function StockEntryPage() {
     loadBatches();
   }, [formData.product_id]);
 
+  useEffect(() => {
+    if (!allowCreateBatch && createNewBatch) {
+      setCreateNewBatch(false);
+    }
+  }, [allowCreateBatch, createNewBatch]);
+
   const _selectedProduct = products.find(p => p.id === formData.product_id);
-  const selectedEntryType = ENTRY_TYPES.find(t => t.value === formData.type);
+  const availableEntryTypes = ENTRY_TYPES.filter((entryType) =>
+    entryType.value === 'adjustment_positive' ? allowAdjustStock : true
+  );
+  const selectedEntryType = availableEntryTypes.find(t => t.value === formData.type);
 
   // Combobox options
-  const entryTypeOptions: ComboboxOption[] = ENTRY_TYPES.map(type => ({
+  const entryTypeOptions: ComboboxOption[] = availableEntryTypes.map(type => ({
     value: type.value,
     label: type.label,
     description: type.description,
@@ -202,7 +214,7 @@ export default function StockEntryPage() {
   const validateForm = (): boolean => {
     const newErrors: Record<string, string> = {};
 
-    if (!formData.type) {
+    if (!formData.type || !availableEntryTypes.some((entryType) => entryType.value === formData.type)) {
       newErrors.type = 'Seleccione o tipo de entrada';
     }
     if (!formData.product_id) {
@@ -480,6 +492,7 @@ export default function StockEntryPage() {
                     id="createNewBatch"
                     checked={createNewBatch}
                     onCheckedChange={setCreateNewBatch}
+                    disabled={!allowCreateBatch}
                   />
                   <Label htmlFor="createNewBatch" className="text-sm text-muted-foreground">
                     Criar novo lote

@@ -25,6 +25,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
+import { canCreateProduct, canDeleteProduct, canEditProduct } from '@/lib/permissions';
 
 interface Product {
   id: string;
@@ -67,7 +68,7 @@ const emptyForm: ProductFormData = {
 const unitsOfMeasure = ['un', 'cx', 'fr', 'amp', 'cp', 'ml', 'L', 'kg', 'g'];
 
 export default function ProductsPage() {
-  const { hasRole } = useAuth();
+  const { user } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -78,8 +79,10 @@ export default function ProductsPage() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [formData, setFormData] = useState<ProductFormData>(emptyForm);
 
-  const canCreate = hasRole(['super_admin', 'admin', 'pharmacy_manager']);
-  const canEditMetadata = hasRole('super_admin');
+  const role = user?.role;
+  const canCreate = canCreateProduct(role);
+  const canEditMetadata = canEditProduct(role);
+  const canDelete = canDeleteProduct(role);
 
   useEffect(() => {
     loadData();
@@ -128,6 +131,10 @@ export default function ProductsPage() {
 
   const confirmDelete = async () => {
     if (!selectedProduct) return;
+    if (!canDelete) {
+      toast({ title: 'Acesso negado', description: 'Apenas Super Admin pode remover produtos.', variant: 'destructive' });
+      return;
+    }
     try {
       const { error } = await supabase.from('products').delete().eq('id', selectedProduct.id);
       if (error) throw error;
@@ -184,6 +191,8 @@ export default function ProductsPage() {
     }
   };
 
+  const tableColSpan = (canEditMetadata || canDelete) ? 6 : 5;
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -198,13 +207,13 @@ export default function ProductsPage() {
         </div>
       </CardContent></Card>
       <Card><CardHeader><CardTitle className="flex items-center gap-2"><Package className="h-5 w-5" />Produtos ({filteredProducts.length})</CardTitle></CardHeader>
-        <CardContent><Table><TableHeader><TableRow><TableHead>SKU</TableHead><TableHead>Nome</TableHead><TableHead>Categoria</TableHead><TableHead>Unidade</TableHead><TableHead>Stock</TableHead>{canEditMetadata && <TableHead className="text-right">Acções</TableHead>}</TableRow></TableHeader>
-          <TableBody>{isLoading ? <TableRow><TableCell colSpan={6} className="text-center py-8">A carregar...</TableCell></TableRow> :
-            filteredProducts.length === 0 ? <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">Nenhum produto</TableCell></TableRow> :
+        <CardContent><Table><TableHeader><TableRow><TableHead>SKU</TableHead><TableHead>Nome</TableHead><TableHead>Categoria</TableHead><TableHead>Unidade</TableHead><TableHead>Stock</TableHead>{(canEditMetadata || canDelete) && <TableHead className="text-right">Acções</TableHead>}</TableRow></TableHeader>
+          <TableBody>{isLoading ? <TableRow><TableCell colSpan={tableColSpan} className="text-center py-8">A carregar...</TableCell></TableRow> :
+            filteredProducts.length === 0 ? <TableRow><TableCell colSpan={tableColSpan} className="text-center py-8 text-muted-foreground">Nenhum produto</TableCell></TableRow> :
             filteredProducts.map((p) => <TableRow key={p.id}><TableCell className="font-mono text-sm">{p.sku || '-'}</TableCell><TableCell className="font-medium">{p.name}</TableCell>
               <TableCell>{p.categories?.name || '-'}</TableCell><TableCell>{p.unit}</TableCell><TableCell>{p.current_stock ?? 0}</TableCell>
-              {canEditMetadata && <TableCell className="text-right"><div className="flex justify-end gap-1"><Button variant="ghost" size="icon" onClick={() => handleEdit(p)}><Edit className="h-4 w-4" /></Button>
-                <Button variant="ghost" size="icon" onClick={() => handleDelete(p)}><Trash2 className="h-4 w-4 text-destructive" /></Button></div></TableCell>}</TableRow>)}</TableBody></Table></CardContent></Card>
+              {(canEditMetadata || canDelete) && <TableCell className="text-right"><div className="flex justify-end gap-1">{canEditMetadata && <Button variant="ghost" size="icon" onClick={() => handleEdit(p)}><Edit className="h-4 w-4" /></Button>}
+                {canDelete && <Button variant="ghost" size="icon" onClick={() => handleDelete(p)}><Trash2 className="h-4 w-4 text-destructive" /></Button>}</div></TableCell>}</TableRow>)}</TableBody></Table></CardContent></Card>
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}><DialogContent><DialogHeader><DialogTitle>{selectedProduct ? 'Editar' : 'Novo'} Produto</DialogTitle></DialogHeader>
         <form onSubmit={handleSubmit}><div className="grid gap-4 py-4">
           <div className="grid grid-cols-2 gap-4"><div className="space-y-2"><Label>SKU</Label><Input value={formData.sku} onChange={(e) => setFormData({...formData, sku: e.target.value})} /></div>

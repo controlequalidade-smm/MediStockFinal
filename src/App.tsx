@@ -3,7 +3,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { AuthProvider } from "@/contexts/AuthContext";
+import { AuthProvider, useAuth, type UserRole } from "@/contexts/AuthContext";
 import { MainLayout } from "@/components/layout";
 import LoginPage from "@/pages/auth/LoginPage";
 import DashboardPage from "@/pages/dashboard/DashboardPage";
@@ -18,9 +18,28 @@ import { SettingsPage } from "@/pages/settings";
 import { SecurityEventsPage } from "@/pages/security";
 import { BackupPage } from "@/pages/backup";
 import AuditEventsPage from "@/pages/audit/AuditEventsPage";
+import { canAccessAuditEvents } from "@/lib/permissions";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
+
+function RoleGuard({
+  children,
+  roles,
+  check,
+}: {
+  children: JSX.Element;
+  roles?: UserRole[];
+  check?: (role: UserRole | null | undefined) => boolean;
+}) {
+  const { user, hasRole } = useAuth();
+  const allowedByRole = roles ? hasRole(roles) : true;
+  const allowedByCheck = check ? check(user?.role) : true;
+  if (!allowedByRole || !allowedByCheck) {
+    return <Navigate to="/dashboard" replace />;
+  }
+  return children;
+}
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -49,15 +68,15 @@ const App = () => (
               <Route path="/sales/:id" element={<SalesDetailPage />} />
               <Route path="/products" element={<ProductsPage />} />
               <Route path="/categories" element={<CategoriesPage />} />
-              <Route path="/departments" element={<DepartmentsPage />} />
+              <Route path="/departments" element={<RoleGuard roles={['super_admin', 'admin']}><DepartmentsPage /></RoleGuard>} />
               <Route path="/suppliers" element={<SuppliersPage />} />
-              <Route path="/stock-settings" element={<DepartmentProductSettingsPage />} />
+              <Route path="/stock-settings" element={<RoleGuard roles={['super_admin', 'admin']}><DepartmentProductSettingsPage /></RoleGuard>} />
               <Route path="/bulk-import-stock-init" element={<BulkImportStockInitPage />} />
-              <Route path="/users" element={<UsersPage />} />
+              <Route path="/users" element={<RoleGuard roles={['super_admin']}><UsersPage /></RoleGuard>} />
               <Route path="/reports" element={<ReportsPage />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/security-events" element={<SecurityEventsPage />} />
-              <Route path="/audit-events" element={<AuditEventsPage />} />
+              <Route path="/audit-events" element={<RoleGuard check={canAccessAuditEvents}><AuditEventsPage /></RoleGuard>} />
               <Route path="/backup" element={<BackupPage />} />
             </Route>
             

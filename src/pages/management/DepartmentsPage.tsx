@@ -41,6 +41,7 @@ import { Switch } from '@/components/ui/switch';
 import { toast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
+import { canManageDepartmentFeatures } from '@/lib/permissions';
 
 interface Department {
   id: string;
@@ -57,6 +58,8 @@ interface DepartmentFormData {
   description: string;
   is_central_warehouse: boolean;
   finance_enabled: boolean;
+  sales_enabled: boolean;
+  pharmacy_enabled: boolean;
 }
 
 const emptyForm: DepartmentFormData = {
@@ -64,10 +67,12 @@ const emptyForm: DepartmentFormData = {
   description: '',
   is_central_warehouse: false,
   finance_enabled: false,
+  sales_enabled: false,
+  pharmacy_enabled: false,
 };
 
 export default function DepartmentsPage() {
-  const { hasRole } = useAuth();
+  const { user, hasRole } = useAuth();
   const [departments, setDepartments] = useState<Department[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -77,6 +82,7 @@ export default function DepartmentsPage() {
   const [formData, setFormData] = useState<DepartmentFormData>(emptyForm);
 
   const canManage = hasRole(['super_admin', 'admin']);
+  const canManageFeatures = canManageDepartmentFeatures(user?.role);
 
   // Load departments from Supabase
   useEffect(() => {
@@ -122,9 +128,11 @@ export default function DepartmentsPage() {
       description: department.description || '',
       is_central_warehouse: department.is_central_warehouse,
       finance_enabled: false,
+      sales_enabled: false,
+      pharmacy_enabled: false,
     });
     setIsDialogOpen(true);
-    void loadFinanceFlag(department.id);
+    void loadDepartmentFeatures(department.id);
   };
 
   const handleDelete = (department: Department) => {
@@ -210,14 +218,15 @@ export default function DepartmentsPage() {
         });
       }
 
-      if (departmentId) {
+      if (departmentId && canManageFeatures) {
+        const featureRows = [
+          { department_id: departmentId, feature_key: 'finance', enabled: formData.finance_enabled },
+          { department_id: departmentId, feature_key: 'sales', enabled: formData.sales_enabled },
+          { department_id: departmentId, feature_key: 'pharmacy', enabled: formData.pharmacy_enabled },
+        ];
         const { error: featureError } = await supabase
           .from('department_features')
-          .upsert({
-            department_id: departmentId,
-            feature_key: 'finance',
-            enabled: formData.finance_enabled,
-          }, { onConflict: 'department_id,feature_key' });
+          .upsert(featureRows, { onConflict: 'department_id,feature_key' });
         if (featureError) throw featureError;
       }
       
@@ -233,18 +242,20 @@ export default function DepartmentsPage() {
     }
   };
 
-  const loadFinanceFlag = async (departmentId: string) => {
+  const loadDepartmentFeatures = async (departmentId: string) => {
     const { data, error } = await supabase
       .from('department_features')
-      .select('enabled')
+      .select('feature_key, enabled')
       .eq('department_id', departmentId)
-      .eq('feature_key', 'finance')
-      .maybeSingle();
+      .in('feature_key', ['finance', 'sales', 'pharmacy']);
 
     if (!error) {
+      const map = new Map((data || []).map((row) => [row.feature_key, row.enabled]));
       setFormData((prev) => ({
         ...prev,
-        finance_enabled: data?.enabled ?? false,
+        finance_enabled: map.get('finance') ?? false,
+        sales_enabled: map.get('sales') ?? false,
+        pharmacy_enabled: map.get('pharmacy') ?? false,
       }));
     }
   };
@@ -401,7 +412,7 @@ export default function DepartmentsPage() {
                   />
                 </div>
               )}
-              {canManage && (
+              {canManageFeatures && (
                 <div className="flex items-center justify-between rounded-lg border p-3">
                   <div className="space-y-0.5">
                     <Label>Módulo Financeiro</Label>
@@ -413,6 +424,38 @@ export default function DepartmentsPage() {
                     checked={formData.finance_enabled}
                     onCheckedChange={(checked) =>
                       setFormData({ ...formData, finance_enabled: checked })
+                    }
+                  />
+                </div>
+              )}
+              {canManageFeatures && (
+                <div className="flex items-center justify-between rounded-lg border p-3">
+                  <div className="space-y-0.5">
+                    <Label>Módulo de Vendas</Label>
+                    <p className="text-xs text-muted-foreground">
+                      Activar registo de vendas para este departamento
+                    </p>
+                  </div>
+                  <Switch
+                    checked={formData.sales_enabled}
+                    onCheckedChange={(checked) =>
+                      setFormData({ ...formData, sales_enabled: checked })
+                    }
+                  />
+                </div>
+              )}
+              {canManageFeatures && (
+                <div className="flex items-center justify-between rounded-lg border p-3">
+                  <div className="space-y-0.5">
+                    <Label>Módulo de Farmácia</Label>
+                    <p className="text-xs text-muted-foreground">
+                      Activar operações de farmácia para este departamento
+                    </p>
+                  </div>
+                  <Switch
+                    checked={formData.pharmacy_enabled}
+                    onCheckedChange={(checked) =>
+                      setFormData({ ...formData, pharmacy_enabled: checked })
                     }
                   />
                 </div>

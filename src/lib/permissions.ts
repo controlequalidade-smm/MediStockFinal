@@ -5,8 +5,15 @@ type Role = UserRole | null | undefined;
 const inRoles = (role: Role, allowed: UserRole[]) => !!role && allowed.includes(role);
 
 export const canCreateProduct = (role: Role) => inRoles(role, ['super_admin', 'admin', 'pharmacy_manager']);
-export const canEditProduct = (role: Role) => inRoles(role, ['super_admin']);
+export const canEditProduct = (role: Role) => inRoles(role, ['super_admin', 'admin']);
 export const canDeleteProduct = (role: Role) => inRoles(role, ['super_admin']);
+
+/** Alinhado com RLS: insert por admin ou pharmacy_manager. */
+export const canCreateCategory = (role: Role) => inRoles(role, ['admin', 'pharmacy_manager']);
+/** Alinhado com RLS: update por admin ou super_admin. */
+export const canEditCategory = (role: Role) => inRoles(role, ['admin', 'super_admin']);
+/** Alinhado com RLS: delete apenas super_admin. */
+export const canDeleteCategory = (role: Role) => inRoles(role, ['super_admin']);
 
 export const canCreateBatch = (role: Role) => inRoles(role, ['super_admin', 'admin', 'pharmacy_manager']);
 export const canEditBatch = (role: Role) => inRoles(role, ['super_admin', 'admin']);

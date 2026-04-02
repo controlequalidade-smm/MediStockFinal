@@ -120,7 +120,7 @@ export default function ProductsPage() {
   const handleCreate = () => { setSelectedProduct(null); setFormData(emptyForm); setIsDialogOpen(true); };
   const handleEdit = (product: Product) => {
     if (!canEditMetadata) {
-      toast({ title: 'Acesso negado', description: 'Apenas Super Admin pode editar metadados do produto.', variant: 'destructive' });
+      toast({ title: 'Acesso negado', description: 'Não tem permissão para editar metadados do produto.', variant: 'destructive' });
       return;
     }
     setSelectedProduct(product);
@@ -152,7 +152,7 @@ export default function ProductsPage() {
     try {
       if (selectedProduct) {
         if (!canEditMetadata) {
-          toast({ title: 'Acesso negado', description: 'Apenas Super Admin pode editar metadados do produto.', variant: 'destructive' });
+          toast({ title: 'Acesso negado', description: 'Não tem permissão para editar metadados do produto.', variant: 'destructive' });
           return;
         }
         const { error } = await supabase.rpc('rpc_superadmin_update_product_metadata', {
@@ -184,7 +184,7 @@ export default function ProductsPage() {
       setIsDialogOpen(false);
     } catch (error) {
       if (selectedProduct) {
-        toast({ title: 'Erro', description: 'Apenas Super Admin pode editar metadados do produto.', variant: 'destructive' });
+        toast({ title: 'Erro', description: 'Não foi possível actualizar o produto.', variant: 'destructive' });
       } else {
         toast({ title: 'Erro', description: 'Não foi possível guardar o produto.', variant: 'destructive' });
       }

@@ -491,7 +491,7 @@ export default function SettingsPage() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Suporte</span>
-                  <span className="font-medium">suporte@medistock.co.mz</span>
+                  <span className="font-medium">controle.qualidade@sociedademedica.co.mz</span>
                 </div>
               </div>
             </CardContent>

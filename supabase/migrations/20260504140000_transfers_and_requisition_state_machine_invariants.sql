@@ -1,17 +1,19 @@
 -- ============================================================================
--- Migration: STATE MACHINE INVARIANTS (POST PROMPT 5 HARDENING)
--- Must run AFTER Prompt 5 applied
+-- Migration: STATE MACHINE SAFE INVARIANTS (POST PROMPT 5 FIXED)
+-- Only PostgreSQL-valid CHECK constraints (NO subqueries)
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
--- 1. REQUISITION STATUS CONSISTENCY (basic state validity guards)
+-- 1. REQUISITIONS — STATUS DOMAIN (single source of truth)
 -- ----------------------------------------------------------------------------
 
 ALTER TABLE public.requisitions
-ADD CONSTRAINT chk_requisitions_status_not_invalid
+DROP CONSTRAINT IF EXISTS requisitions_status_check;
+
+ALTER TABLE public.requisitions
+ADD CONSTRAINT requisitions_status_check
 CHECK (
-  status IS NOT NULL
-  AND status IN (
+  status IN (
     'draft',
     'submitted',
     'approved',
@@ -25,26 +27,14 @@ CHECK (
 );
 
 -- ----------------------------------------------------------------------------
--- 2. REQUISITION LOGICAL STATE ALIGNMENT (light invariants only)
--- ----------------------------------------------------------------------------
-
-ALTER TABLE public.requisitions
-ADD CONSTRAINT chk_requisitions_received_requires_items
-CHECK (
-  status <> 'received'
-  OR EXISTS (
-    SELECT 1
-    FROM public.requisition_items ri
-    WHERE ri.requisition_id = id
-  )
-);
-
--- ----------------------------------------------------------------------------
--- 3. TRANSFER STATUS CONSISTENCY (hard guard)
+-- 2. TRANSFERS — STATUS DOMAIN (single source of truth)
 -- ----------------------------------------------------------------------------
 
 ALTER TABLE public.transfers
-ADD CONSTRAINT chk_transfers_status_not_invalid
+DROP CONSTRAINT IF EXISTS transfers_status_check;
+
+ALTER TABLE public.transfers
+ADD CONSTRAINT transfers_status_check
 CHECK (
   status IN (
     'draft',
@@ -57,25 +47,29 @@ CHECK (
 );
 
 -- ----------------------------------------------------------------------------
--- 4. TRANSFER BASIC FLOW GUARD (no impossible terminal states)
+-- 3. BASIC NOT NULL SAFETY (ONLY IF NOT GUARANTEED ALREADY)
+-- ----------------------------------------------------------------------------
+
+ALTER TABLE public.requisitions
+ALTER COLUMN status SET NOT NULL;
+
+ALTER TABLE public.transfers
+ALTER COLUMN status SET NOT NULL;
+
+-- ----------------------------------------------------------------------------
+-- 4. TIMESTAMP CONSISTENCY (SAFE ROW-LEVEL INVARIANTS)
 -- ----------------------------------------------------------------------------
 
 ALTER TABLE public.transfers
-ADD CONSTRAINT chk_transfers_terminal_state_consistency
+ADD CONSTRAINT chk_transfers_received_timestamp
 CHECK (
-  NOT (
-    status = 'received'
-    AND received_at IS NULL
-  )
+  status <> 'received'
+  OR received_at IS NOT NULL
 );
 
--- ----------------------------------------------------------------------------
--- 5. CROSS-ENTITY SAFETY (minimal coupling, avoid heavy FK logic here)
--- ----------------------------------------------------------------------------
-
 ALTER TABLE public.transfers
-ADD CONSTRAINT chk_transfers_requisition_link_sanity
+ADD CONSTRAINT chk_transfers_dispatched_timestamp
 CHECK (
-  requisition_id IS NULL
-  OR requisition_id IS NOT NULL
+  status <> 'dispatched'
+  OR dispatched_at IS NOT NULL
 );

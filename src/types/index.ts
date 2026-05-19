@@ -358,6 +358,7 @@ export interface Requisition {
   approved_by_name?: string;
   justification_text: string | null;
   rejection_reason: string | null;
+  closure_reason?: string | null;
   transfer_id: string | null; // UUID
   is_proactive: boolean;
   created_at: string;

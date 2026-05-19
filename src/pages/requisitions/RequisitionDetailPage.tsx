@@ -1,6 +1,7 @@
 // ============================================
 // MediStock - Página de Detalhe de Requisição
 // SUPABASE como fonte única de verdade
+// Fase 3.2: acções via RPC (backend authority)
 // ============================================
 
 import { useState, useEffect } from 'react';
@@ -8,7 +9,6 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import {
   Table,
   TableBody,
@@ -27,8 +27,6 @@ import {
 } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Input } from '@/components/ui/input';
-
 import { Skeleton } from '@/components/ui/skeleton';
 import { 
   ArrowLeft,
@@ -37,19 +35,27 @@ import {
   XCircle, 
   AlertTriangle,
   Loader2,
+  Lock,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
-import { Requisition } from '@/types';
+import { Requisition, RequisitionStatus } from '@/types';
 import {
   getRequisitionByIdAsync,
-  updateRequisitionStatusAsync,
-  approveRequisitionItemsAsync,
+  submitRequisitionAsync,
+  approveRequisitionAsync,
   rejectRequisitionAsync,
+  closeRequisitionRemainingAsync,
 } from '@/lib/requisitionStore';
 import { toast } from 'sonner';
 import { isAdminRole } from '@/lib/departmentAccessControl';
 import { RequisitionStatusBadge } from '@/components/domain/RequisitionStatusBadge';
+
+const CLOSE_REMAINING_STATUSES: RequisitionStatus[] = [
+  'partially_fulfilled',
+  'fulfilled',
+  'partially_received',
+];
 
 export default function RequisitionDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -66,10 +72,10 @@ export default function RequisitionDetailPage() {
   // Dialogs
   const [approveDialogOpen, setApproveDialogOpen] = useState(false);
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
+  const [closeDialogOpen, setCloseDialogOpen] = useState(false);
   
-  // Form state
   const [rejectionReason, setRejectionReason] = useState('');
-  const [approvedQuantities, setApprovedQuantities] = useState<Record<string, number>>({});
+  const [closureReason, setClosureReason] = useState('');
   
   const isAdminUser = user ? isAdminRole(user.role) : false;
 
@@ -82,15 +88,6 @@ export default function RequisitionDetailPage() {
       try {
         const data = await getRequisitionByIdAsync(id);
         setRequisition(data);
-        
-        // Initialize approved quantities
-        if (data) {
-          const quantities: Record<string, number> = {};
-          for (const item of data.items) {
-            quantities[item.id] = item.approved_quantity ?? item.requested_quantity;
-          }
-          setApprovedQuantities(quantities);
-        }
       } catch (error) {
         console.error('Error loading requisition:', error);
         toast.error('Erro ao carregar requisição');
@@ -103,47 +100,38 @@ export default function RequisitionDetailPage() {
   }, [id]);
 
   const handleApprove = async () => {
-    if (!requisition || !user) return;
-    
+    if (!requisition) return;
+
     setIsProcessing(true);
     try {
-      const approvals = Object.entries(approvedQuantities).map(([itemId, qty]) => ({
-        item_id: itemId,
-        approved_quantity: qty,
-      }));
-      
-      await approveRequisitionItemsAsync(requisition.id, approvals);
+      const updated = await approveRequisitionAsync(requisition.id);
+      setRequisition(updated);
       toast.success('Requisição aprovada');
-      
-      // Reload data
-      const data = await getRequisitionByIdAsync(requisition.id);
-      setRequisition(data);
       setApproveDialogOpen(false);
-    } catch (error: any) {
-      toast.error(error.message || 'Erro ao aprovar requisição');
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Erro ao aprovar requisição';
+      toast.error(message);
     } finally {
       setIsProcessing(false);
     }
   };
 
   const handleReject = async () => {
-    if (!requisition || !user || !rejectionReason.trim()) {
+    if (!requisition || !rejectionReason.trim()) {
       toast.error('Motivo de rejeição é obrigatório');
       return;
     }
-    
+
     setIsProcessing(true);
     try {
-      await rejectRequisitionAsync(requisition.id, rejectionReason);
+      const updated = await rejectRequisitionAsync(requisition.id, rejectionReason.trim());
+      setRequisition(updated);
       toast.success('Requisição rejeitada');
-      
-      // Reload data
-      const data = await getRequisitionByIdAsync(requisition.id);
-      setRequisition(data);
       setRejectDialogOpen(false);
       setRejectionReason('');
-    } catch (error: any) {
-      toast.error(error.message || 'Erro ao rejeitar requisição');
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Erro ao rejeitar requisição';
+      toast.error(message);
     } finally {
       setIsProcessing(false);
     }
@@ -151,17 +139,36 @@ export default function RequisitionDetailPage() {
 
   const handleSubmit = async () => {
     if (!requisition) return;
-    
+
     setIsProcessing(true);
     try {
-      await updateRequisitionStatusAsync(requisition.id, 'submitted');
+      const updated = await submitRequisitionAsync(requisition.id);
+      setRequisition(updated);
       toast.success('Requisição submetida para aprovação');
-      
-      // Reload data
-      const data = await getRequisitionByIdAsync(requisition.id);
-      setRequisition(data);
-    } catch (error: any) {
-      toast.error(error.message || 'Erro ao submeter requisição');
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Erro ao submeter requisição';
+      toast.error(message);
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleCloseRemaining = async () => {
+    if (!requisition || !closureReason.trim()) {
+      toast.error('Motivo de encerramento é obrigatório');
+      return;
+    }
+
+    setIsProcessing(true);
+    try {
+      const updated = await closeRequisitionRemainingAsync(requisition.id, closureReason.trim());
+      setRequisition(updated);
+      toast.success('Requisição encerrada como recebida');
+      setCloseDialogOpen(false);
+      setClosureReason('');
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Erro ao encerrar requisição';
+      toast.error(message);
     } finally {
       setIsProcessing(false);
     }
@@ -203,8 +210,18 @@ export default function RequisitionDetailPage() {
   const totalApproved = requisition.items.reduce((sum, i) => sum + (i.approved_quantity ?? 0), 0);
   const totalDelivered = requisition.items.reduce((sum, i) => sum + (i.delivered_quantity ?? 0), 0);
 
+  const canSubmit =
+    requisition.status === 'draft' &&
+    (requisition.requested_by === user?.id ||
+      isAdminUser ||
+      hasRole(['department_technician', 'manager']));
+
   const canApprove =
     requisition.status === 'submitted' &&
+    (isAdminUser || hasRole(['pharmacy_manager', 'manager']));
+
+  const canCloseRemaining =
+    CLOSE_REMAINING_STATUSES.includes(requisition.status) &&
     (isAdminUser || hasRole(['pharmacy_manager', 'manager']));
 
   return (
@@ -222,20 +239,23 @@ export default function RequisitionDetailPage() {
             </div>
             <p className="text-muted-foreground">
               {requisition.department_name} • Criada em {format(new Date(requisition.created_at), "dd 'de' MMMM 'de' yyyy 'às' HH:mm", { locale: pt })}
+              {requisition.transfer_id && (
+                <> • Transferência: <span className="font-mono text-xs">{requisition.transfer_id.slice(0, 8)}…</span></>
+              )}
             </p>
           </div>
         </div>
         
         {/* Actions */}
         <div className="flex gap-2">
-          {requisition.status === 'draft' && (
+          {canSubmit && (
             <Button onClick={handleSubmit} disabled={isProcessing}>
               {isProcessing ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
               Submeter para Aprovação
             </Button>
           )}
-          
-          {canApprove && requisition.status === 'submitted' && (
+
+          {canApprove && (
             <>
               <Button variant="outline" onClick={() => setRejectDialogOpen(true)}>
                 <XCircle className="h-4 w-4 mr-2" />
@@ -246,6 +266,13 @@ export default function RequisitionDetailPage() {
                 Aprovar
               </Button>
             </>
+          )}
+
+          {canCloseRemaining && (
+            <Button variant="secondary" onClick={() => setCloseDialogOpen(true)}>
+              <Lock className="h-4 w-4 mr-2" />
+              Encerrar remanescente
+            </Button>
           )}
         </div>
       </div>
@@ -296,6 +323,20 @@ export default function RequisitionDetailPage() {
           </CardHeader>
           <CardContent>
             <p className="text-foreground whitespace-pre-wrap">{requisition.justification_text}</p>
+          </CardContent>
+        </Card>
+      )}
+
+      {requisition.closure_reason && (
+        <Card className="border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-900">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Lock className="h-5 w-5" />
+              Motivo de encerramento
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p>{requisition.closure_reason}</p>
           </CardContent>
         </Card>
       )}
@@ -363,47 +404,22 @@ export default function RequisitionDetailPage() {
 
       {/* Approve Dialog */}
       <Dialog open={approveDialogOpen} onOpenChange={setApproveDialogOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>Aprovar Requisição</DialogTitle>
             <DialogDescription>
-              Defina as quantidades a aprovar para cada item
+              O backend aprovará as quantidades pedidas e criará uma transferência em rascunho.
             </DialogDescription>
           </DialogHeader>
-          
-          <div className="max-h-96 overflow-y-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Produto</TableHead>
-                  <TableHead className="text-right">Pedido</TableHead>
-                  <TableHead className="text-right">Aprovar</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {requisition.items.map((item) => (
-                  <TableRow key={item.id}>
-                    <TableCell>{item.product_name}</TableCell>
-                    <TableCell className="text-right">{item.requested_quantity}</TableCell>
-                    <TableCell className="text-right">
-                      <Input
-                        type="number"
-                        min="0"
-                        max={item.requested_quantity}
-                        value={approvedQuantities[item.id] || 0}
-                        onChange={(e) => setApprovedQuantities(prev => ({
-                          ...prev,
-                          [item.id]: parseInt(e.target.value) || 0
-                        }))}
-                        className="w-24 text-right"
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          
+
+          <ul className="text-sm text-muted-foreground list-disc pl-5 space-y-1 max-h-48 overflow-y-auto">
+            {requisition.items.map(item => (
+              <li key={item.id}>
+                {item.product_name}: {item.requested_quantity} un.
+              </li>
+            ))}
+          </ul>
+
           <DialogFooter>
             <Button variant="outline" onClick={() => setApproveDialogOpen(false)}>
               Cancelar
@@ -445,6 +461,39 @@ export default function RequisitionDetailPage() {
             <Button variant="destructive" onClick={handleReject} disabled={isProcessing || !rejectionReason.trim()}>
               {isProcessing ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
               Rejeitar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={closeDialogOpen} onOpenChange={setCloseDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Encerrar remanescente</DialogTitle>
+            <DialogDescription>
+              Marca a requisição como recebida (terminalização administrativa).
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div>
+              <Label>Motivo de encerramento</Label>
+              <Textarea
+                value={closureReason}
+                onChange={(e) => setClosureReason(e.target.value)}
+                placeholder="Ex.: stock residual aceite, encerramento manual..."
+                rows={4}
+              />
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCloseDialogOpen(false)}>
+              Cancelar
+            </Button>
+            <Button onClick={handleCloseRemaining} disabled={isProcessing || !closureReason.trim()}>
+              {isProcessing ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+              Encerrar
             </Button>
           </DialogFooter>
         </DialogContent>

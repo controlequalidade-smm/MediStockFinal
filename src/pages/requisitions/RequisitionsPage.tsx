@@ -271,7 +271,10 @@ export default function RequisitionsPage() {
         <div className="flex gap-2">
           {/* Create requisition button */}
           {(hasRole(['super_admin', 'admin', 'pharmacy_manager']) || user?.primary_department_id) && (
-            <Button onClick={() => setShowNewRequisitionDialog(true)}>
+            <Button
+              onClick={() => setShowNewRequisitionDialog(true)}
+              title="Criação em draft requer rpc_requisition_create (ainda não disponível)"
+            >
               <Plus className="h-4 w-4 mr-2" />
               Nova Requisição
             </Button>

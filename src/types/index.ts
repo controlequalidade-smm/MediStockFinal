@@ -16,7 +16,8 @@ export type UserRole =
   | 'department_technician';
 
 /**
- * Tipos de movimento de stock
+ * Tipos de movimento de stock (public.stock_movements.movement_type).
+ * Registo append-only do ledger de inventário; não é o ciclo de vida de Transfer.
  */
 export type MovementType = 
   | 'purchase' 
@@ -30,18 +31,32 @@ export type MovementType =
   | 'transfer_reversal'
   | 'sale';
 
-export type TransferStatus = 
-  | 'pending' 
-  | 'confirmed' 
-  | 'rejected';
+/**
+ * Estado canónico de public.transfers.status (CHECK constraint na BD).
+ * Ciclo de vida logístico; mutações via RPC (ex.: rpc_transfer_dispatch / rpc_transfer_receive).
+ */
+export type TransferStatus =
+  | 'draft'
+  | 'dispatched'
+  | 'partially_received'
+  | 'received'
+  | 'rejected'
+  | 'cancelled';
 
-export type RequisitionStatus = 
-  | 'draft' 
-  | 'submitted' 
-  | 'approved' 
-  | 'rejected' 
+/**
+ * Estado canónico de public.requisitions.status (CHECK constraint na BD).
+ * Ciclo de vida de negócio; mutações via RPC (ex.: rpc_requisition_submit / approve / reject).
+ */
+export type RequisitionStatus =
+  | 'draft'
+  | 'submitted'
+  | 'approved'
+  | 'rejected'
   | 'partially_fulfilled'
-  | 'fulfilled';
+  | 'fulfilled'
+  | 'partially_received'
+  | 'received'
+  | 'cancelled';
 
 export type BatchStatus = 
   | 'valid' 
@@ -251,6 +266,10 @@ export interface StockItem {
   batches: Batch[];
 }
 
+/**
+ * Vista de domínio para uma linha de public.stock_movements (ledger de inventário).
+ * transfer_in / transfer_out são tipos de movimento no ledger, não entidades Transfer.
+ */
 export interface Movement {
   id: string; // UUID
   type: MovementType;
@@ -275,39 +294,59 @@ export interface Movement {
   created_at: string;
 }
 
+/**
+ * Cabeçalho de transferência logística (public.transfers).
+ * Entidade de execução ligada a requisitions; não é um agregado sintético de stock_movements.
+ * Campos from_/to_/confirmed_* mantêm nomes legados na camada app até migração dos stores (Fase 3.1B+).
+ * BD: source_department_id, target_department_id, requisition_id, dispatched_at, received_at, …
+ */
 export interface Transfer {
   id: string; // UUID
-  from_department_id: string; // UUID
+  from_department_id: string; // UUID — BD: source_department_id
   from_department_name?: string;
-  to_department_id: string; // UUID
+  to_department_id: string; // UUID — BD: target_department_id
   to_department_name?: string;
   status: TransferStatus;
+  requisition_id?: string | null; // UUID — public.transfers.requisition_id
   notes: string | null;
   created_by: string; // UUID
   created_by_name?: string;
-  confirmed_by: string | null; // UUID
+  confirmed_by: string | null; // UUID — legado UI; preferir auditoria/RPC na BD
   confirmed_by_name?: string;
-  confirmed_at: string | null;
+  confirmed_at: string | null; // legado UI — BD: dispatched_at / received_at conforme estado
   rejected_reason: string | null;
   created_at: string;
   updated_at: string;
   items: TransferItem[];
 }
 
+/**
+ * Linha de transferência (public.transfer_items).
+ * Quantidades canónicas na BD: quantity_approved, quantity_dispatched, quantity_received, quantity_rejected.
+ */
 export interface TransferItem {
   id: string; // UUID
   transfer_id: string; // UUID
-  batch_id: string; // UUID
+  batch_id: string | null; // UUID — opcional na BD
   batch_number?: string;
-  product_id?: string; // UUID
+  product_id: string; // UUID
   product_name?: string;
   brand_name?: string;
+  quantity_approved?: number;
+  quantity_dispatched?: number;
+  quantity_received?: number;
+  quantity_rejected?: number;
+  /** Legado store/UI — não confundir com quantity_* canónicas */
   quantity: number;
   unit_cost: number;
 }
 
 // ========== REQUISIÇÕES DE STOCK ==========
 
+/**
+ * Cabeçalho de requisição (public.requisitions).
+ * status segue RequisitionStatus; transições via RPC, não UPDATE directo na UI.
+ */
 export interface Requisition {
   id: string; // UUID
   department_id: string; // UUID
@@ -585,6 +624,7 @@ export interface MovementFilters {
   per_page?: number;
 }
 
+/** Filtros para listagem de public.transfers (ciclo logístico), não para stock_movements. */
 export interface TransferFilters {
   status?: TransferStatus;
   from_department_id?: string;

@@ -1,12 +1,14 @@
-// ============================================
+﻿// ============================================
 // MediStock - Página de Transferências
 // SUPABASE como fonte única de verdade
+// Fase 3.1B: UI canónica; transferStore ainda agrega stock_movements (Phase 3.3)
 // ============================================
 
 import { useState, useEffect, useMemo } from 'react';
 import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
-import { Transfer, TransferStatus, TransferItem, Department, Batch } from '@/types';
+import { Transfer, TransferItem, Department, Batch } from '@/types';
+import type { TransferStatus } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -39,9 +41,6 @@ import {
   ArrowRightLeft,
   Plus,
   RefreshCw,
-  Clock,
-  CheckCircle2,
-  XCircle,
   Hash,
   Building2,
   Loader2,
@@ -53,12 +52,13 @@ import {
   CreateTransferData,
 } from '@/lib/transferStore';
 import { getDepartmentsAsync, getBatchesAsync } from '@/lib/stockStore';
-
-const STATUS_CONFIG: Record<TransferStatus, { label: string; icon: React.ElementType; variant: 'default' | 'secondary' | 'destructive' | 'outline' }> = {
-  pending: { label: 'Pendente', icon: Clock, variant: 'secondary' },
-  confirmed: { label: 'Confirmada', icon: CheckCircle2, variant: 'default' },
-  rejected: { label: 'Rejeitada', icon: XCircle, variant: 'destructive' },
-};
+import {
+  IN_TRANSIT_TRANSFER_STATUSES,
+  TRANSFER_STATUS_TAB_OPTIONS,
+  normalizeTransferStatus,
+  transferMatchesTab,
+} from '@/lib/domainStatusPresentation';
+import { TransferStatusBadge } from '@/components/domain/TransferStatusBadge';
 
 export default function TransfersPage() {
   const { user, hasRole } = useAuth();
@@ -139,16 +139,20 @@ export default function TransfersPage() {
     return [];
   }, [transfers, hasRole, isDepartmentTechnician, userDepartmentId]);
 
-  const filteredTransfers = visibleTransfers.filter(t => {
-    if (activeTab === 'pending') return t.status === 'pending';
-    if (activeTab === 'confirmed') return t.status === 'confirmed';
-    if (activeTab === 'rejected') return t.status === 'rejected';
-    return true;
-  });
+  const filteredTransfers = visibleTransfers.filter(t =>
+    transferMatchesTab(t.status, activeTab as 'all' | TransferStatus),
+  );
 
-  const pendingCount = visibleTransfers.filter(t => t.status === 'pending').length;
-  const totalPendingValue = visibleTransfers
-    .filter(t => t.status === 'pending')
+  const inTransitCount = visibleTransfers.filter(t =>
+    IN_TRANSIT_TRANSFER_STATUSES.includes(normalizeTransferStatus(t.status)),
+  ).length;
+
+  const receivedCount = visibleTransfers.filter(
+    t => normalizeTransferStatus(t.status) === 'received',
+  ).length;
+
+  const totalInTransitValue = visibleTransfers
+    .filter(t => IN_TRANSIT_TRANSFER_STATUSES.includes(normalizeTransferStatus(t.status)))
     .reduce((acc, t) => acc + t.items.reduce((a, i) => a + i.quantity * i.unit_cost, 0), 0);
 
   const handleCreateTransfer = async () => {
@@ -394,31 +398,32 @@ export default function TransfersPage() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Card>
           <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Pendentes</p>
-            <p className="text-2xl font-bold text-warning">{pendingCount}</p>
+            <p className="text-sm text-muted-foreground">Em trânsito</p>
+            <p className="text-2xl font-bold text-warning">{inTransitCount}</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Valor Pendente (MZN)</p>
-            <p className="text-2xl font-bold">{totalPendingValue.toLocaleString('pt-MZ')}</p>
+            <p className="text-sm text-muted-foreground">Valor em trânsito (MZN)</p>
+            <p className="text-2xl font-bold">{totalInTransitValue.toLocaleString('pt-MZ')}</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Total Transferências</p>
-            <p className="text-2xl font-bold">{visibleTransfers.length}</p>
+            <p className="text-sm text-muted-foreground">Recebidas</p>
+            <p className="text-2xl font-bold">{receivedCount}</p>
           </CardContent>
         </Card>
       </div>
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList>
-          <TabsTrigger value="all">Todas</TabsTrigger>
-          <TabsTrigger value="pending">Pendentes</TabsTrigger>
-          <TabsTrigger value="confirmed">Confirmadas</TabsTrigger>
-          <TabsTrigger value="rejected">Rejeitadas</TabsTrigger>
+        <TabsList className="flex flex-wrap h-auto gap-1">
+          {TRANSFER_STATUS_TAB_OPTIONS.map(tab => (
+            <TabsTrigger key={tab.value} value={tab.value}>
+              {tab.label}
+            </TabsTrigger>
+          ))}
         </TabsList>
 
         <TabsContent value={activeTab} className="mt-4">
@@ -444,11 +449,7 @@ export default function TransfersPage() {
                       </TableCell>
                     </TableRow>
                   ) : (
-                    filteredTransfers.map((transfer) => {
-                      const config = STATUS_CONFIG[transfer.status];
-                      const StatusIcon = config.icon;
-                      
-                      return (
+                    filteredTransfers.map((transfer) => (
                         <TableRow key={transfer.id}>
                           <TableCell className="font-mono text-sm">
                             {transfer.id.slice(0, 8)}...
@@ -460,17 +461,13 @@ export default function TransfersPage() {
                             {calculateTotalValue(transfer.items).toLocaleString('pt-MZ')}
                           </TableCell>
                           <TableCell>
-                            <Badge variant={config.variant}>
-                              <StatusIcon className="h-3 w-3 mr-1" />
-                              {config.label}
-                            </Badge>
+                            <TransferStatusBadge status={transfer.status} />
                           </TableCell>
                           <TableCell>
                             {format(new Date(transfer.created_at), 'dd/MM/yyyy HH:mm', { locale: pt })}
                           </TableCell>
                         </TableRow>
-                      );
-                    })
+                    ))
                   )}
                 </TableBody>
               </Table>

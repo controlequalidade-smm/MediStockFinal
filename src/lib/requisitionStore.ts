@@ -6,6 +6,10 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import { Requisition, RequisitionItem, RequisitionStatus } from '@/types';
+import {
+  normalizeRequisitionStatus,
+  OPEN_REQUISITION_STATUSES,
+} from '@/lib/domainStatusPresentation';
 
 // ========== TYPES ==========
 
@@ -18,6 +22,9 @@ export interface RequisitionStats {
   rejected: number;
   partially_fulfilled: number;
   fulfilled: number;
+  partially_received: number;
+  received: number;
+  cancelled: number;
   proactive_total: number;
   proactive_open: number;
 }
@@ -175,15 +182,20 @@ export async function getRequisitionStatsAsync(): Promise<RequisitionStats> {
 
   const all = data || [];
   
+  const norm = (s: string | null) => normalizeRequisitionStatus(s);
+
   return {
     total: all.length,
-    open: all.filter(r => ['pending', 'submitted', 'approved'].includes(r.status || '')).length,
-    draft: all.filter(r => r.status === 'draft').length,
-    submitted: all.filter(r => r.status === 'submitted' || r.status === 'pending').length,
-    approved: all.filter(r => r.status === 'approved').length,
-    rejected: all.filter(r => r.status === 'rejected').length,
-    partially_fulfilled: all.filter(r => r.status === 'partially_fulfilled').length,
-    fulfilled: all.filter(r => r.status === 'fulfilled').length,
+    open: all.filter(r => OPEN_REQUISITION_STATUSES.includes(norm(r.status))).length,
+    draft: all.filter(r => norm(r.status) === 'draft').length,
+    submitted: all.filter(r => norm(r.status) === 'submitted').length,
+    approved: all.filter(r => norm(r.status) === 'approved').length,
+    rejected: all.filter(r => norm(r.status) === 'rejected').length,
+    partially_fulfilled: all.filter(r => norm(r.status) === 'partially_fulfilled').length,
+    fulfilled: all.filter(r => norm(r.status) === 'fulfilled').length,
+    partially_received: all.filter(r => norm(r.status) === 'partially_received').length,
+    received: all.filter(r => norm(r.status) === 'received').length,
+    cancelled: all.filter(r => norm(r.status) === 'cancelled').length,
     proactive_total: 0,
     proactive_open: 0,
   };

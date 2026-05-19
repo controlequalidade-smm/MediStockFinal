@@ -41,7 +41,7 @@ export default function DashboardPage() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [alerts, setAlerts] = useState<StockAlert[]>([]);
   const [consumption30Days, setConsumption30Days] = useState(0);
-  const [pendingTransfersCount, setPendingTransfersCount] = useState(0);
+  const [submittedRequisitionsCount, setSubmittedRequisitionsCount] = useState(0);
   
   const isDepartmentTechnician = user?.role === 'department_technician';
   const userDepartmentName = user?.primary_department_name;
@@ -68,12 +68,12 @@ export default function DashboardPage() {
           setConsumption30Days(consumption);
         }
 
-        // Load pending transfers count from requisitions table
+        // Fila de aprovação: requisições submetidas (canónico; não usar status legacy pending)
         const { count } = await supabase
           .from('requisitions')
           .select('id', { count: 'exact', head: true })
-          .eq('status', 'pending');
-        setPendingTransfersCount(count || 0);
+          .eq('status', 'submitted');
+        setSubmittedRequisitionsCount(count || 0);
 
       } catch (err) {
         console.error('Error loading dashboard data:', err);
@@ -114,7 +114,7 @@ export default function DashboardPage() {
       case 'expired':
         return { label: 'Expirado', className: 'status-expired' };
       default:
-        return { label: 'Alerta', className: 'status-pending' };
+        return { label: 'Alerta', className: 'bg-muted/10 text-muted-foreground border-muted/30' };
     }
   };
 
@@ -201,11 +201,11 @@ export default function DashboardPage() {
 
         <Card className="card-interactive border-primary/50">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Pendentes</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">Submetidas</CardTitle>
             <ArrowRightLeft className="h-4 w-4 text-primary" />
           </CardHeader>
           <CardContent>
-            <div className="stat-value text-primary">{pendingTransfersCount}</div>
+            <div className="stat-value text-primary">{submittedRequisitionsCount}</div>
             <p className="text-xs text-muted-foreground">requisições</p>
           </CardContent>
         </Card>
@@ -356,8 +356,8 @@ export default function DashboardPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
-              <CardTitle>Requisições Pendentes</CardTitle>
-              <CardDescription>Aguardam aprovação</CardDescription>
+              <CardTitle>Requisições Submetidas</CardTitle>
+              <CardDescription>Aguardam aprovação na farmácia</CardDescription>
             </div>
             <Button variant="ghost" size="sm" asChild>
               <Link to="/requisitions" className="gap-1">
@@ -366,14 +366,14 @@ export default function DashboardPage() {
             </Button>
           </CardHeader>
           <CardContent className="space-y-3">
-            {pendingTransfersCount === 0 ? (
+            {submittedRequisitionsCount === 0 ? (
               <div className="text-center py-8 text-muted-foreground">
                 <ArrowRightLeft className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                <p className="text-sm">Sem requisições pendentes</p>
+                <p className="text-sm">Sem requisições submetidas</p>
               </div>
             ) : (
               <div className="text-center py-8">
-                <p className="text-2xl font-bold text-primary">{pendingTransfersCount}</p>
+                <p className="text-2xl font-bold text-primary">{submittedRequisitionsCount}</p>
                 <p className="text-sm text-muted-foreground">requisições aguardam aprovação</p>
                 <Button variant="outline" className="mt-4" asChild>
                   <Link to="/requisitions">Ver Requisições</Link>

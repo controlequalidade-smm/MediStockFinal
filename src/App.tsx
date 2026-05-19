@@ -8,7 +8,7 @@ import { MainLayout } from "@/components/layout";
 import LoginPage from "@/pages/auth/LoginPage";
 import DashboardPage from "@/pages/dashboard/DashboardPage";
 import { MovementsPage, StockEntryPage, StockExitPage } from "@/pages/movements";
-import { TransfersPage } from "@/pages/transfers";
+import { TransfersPage, TransferDetailPage } from "@/pages/transfers";
 import { ProductsPage, CategoriesPage, DepartmentsPage, UsersPage, SuppliersPage, DepartmentProductSettingsPage, BulkImportStockInitPage } from "@/pages/management";
 import { StockPage, BatchesPage } from "@/pages/stock";
 import { ReportsPage } from "@/pages/reports";
@@ -61,6 +61,7 @@ const App = () => (
               <Route path="/movements/entries" element={<StockEntryPage />} />
               <Route path="/movements/exits" element={<StockExitPage />} />
               <Route path="/transfers" element={<TransfersPage />} />
+              <Route path="/transfers/:id" element={<TransferDetailPage />} />
               <Route path="/requisitions" element={<RequisitionsPage />} />
               <Route path="/requisitions/:id" element={<RequisitionDetailPage />} />
               <Route path="/finance" element={<FinanceDashboardPage />} />

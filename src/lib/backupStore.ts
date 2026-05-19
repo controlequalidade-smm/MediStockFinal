@@ -7,6 +7,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import { User, Department, Requisition, Transfer, Movement, EventLog, Product, Batch } from '@/types';
 import { getAllEventLogs, logBackupCreated, logRestoreExecuted } from './eventLogStore';
+import { getTransfersAsync } from './transferStore';
 
 // ========== BACKUP DATA STRUCTURE ==========
 
@@ -44,6 +45,7 @@ export async function createBackup(adminId: string, adminName: string): Promise<
     batchesRes,
     movementsRes,
     requisitionsRes,
+    transfersData,
   ] = await Promise.all([
     getAllEventLogs(),
     supabase.from('departments').select('*'),
@@ -51,6 +53,7 @@ export async function createBackup(adminId: string, adminName: string): Promise<
     supabase.from('batches').select('*'),
     supabase.from('stock_movements').select('*'),
     supabase.from('requisitions').select('*'),
+    getTransfersAsync(),
   ]);
 
   if (departmentsRes.error) throw departmentsRes.error;
@@ -65,7 +68,7 @@ export async function createBackup(adminId: string, adminName: string): Promise<
     products: productsRes.data?.length || 0,
     batches: batchesRes.data?.length || 0,
     movements: movementsRes.data?.length || 0,
-    transfers: 0,
+    transfers: transfersData.length,
     requisitions: requisitionsRes.data?.length || 0,
     event_logs: eventLogs.length,
   };
@@ -86,7 +89,7 @@ export async function createBackup(adminId: string, adminName: string): Promise<
       products: (productsRes.data as unknown as Product[]) || [],
       batches: (batchesRes.data as unknown as Batch[]) || [],
       movements: (movementsRes.data as unknown as Movement[]) || [],
-      transfers: [],
+      transfers: transfersData,
       requisitions: (requisitionsRes.data as unknown as Requisition[]) || [],
       event_logs: eventLogs,
     },

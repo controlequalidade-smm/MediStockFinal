@@ -32,6 +32,7 @@ import {
   StockAlert,
 } from '@/lib/stockStore';
 import { supabase } from '@/integrations/supabase/client';
+import { getInTransitTransfersCountAsync } from '@/lib/transferStore';
 
 export default function DashboardPage() {
   const { user, hasRole } = useAuth();
@@ -42,6 +43,7 @@ export default function DashboardPage() {
   const [alerts, setAlerts] = useState<StockAlert[]>([]);
   const [consumption30Days, setConsumption30Days] = useState(0);
   const [submittedRequisitionsCount, setSubmittedRequisitionsCount] = useState(0);
+  const [inTransitTransfersCount, setInTransitTransfersCount] = useState(0);
   
   const isDepartmentTechnician = user?.role === 'department_technician';
   const userDepartmentName = user?.primary_department_name;
@@ -74,6 +76,11 @@ export default function DashboardPage() {
           .select('id', { count: 'exact', head: true })
           .eq('status', 'submitted');
         setSubmittedRequisitionsCount(count || 0);
+
+        if (!isDepartmentTechnician) {
+          const inTransit = await getInTransitTransfersCountAsync();
+          setInTransitTransfersCount(inTransit);
+        }
 
       } catch (err) {
         console.error('Error loading dashboard data:', err);
@@ -410,6 +417,17 @@ export default function DashboardPage() {
                 <span>Nova Requisição</span>
               </Link>
             </Button>
+            {!isDepartmentTechnician && (
+              <Button variant="outline" className="h-auto py-4 flex-col gap-2" asChild>
+                <Link to="/transfers">
+                  <ArrowRightLeft className="h-5 w-5 text-warning" />
+                  <span>
+                    Transferências
+                    {inTransitTransfersCount > 0 ? ` (${inTransitTransfersCount})` : ''}
+                  </span>
+                </Link>
+              </Button>
+            )}
             <Button variant="outline" className="h-auto py-4 flex-col gap-2" asChild>
               <Link to="/reports">
                 <Package className="h-5 w-5 text-muted-foreground" />

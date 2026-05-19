@@ -5,7 +5,7 @@
 // ============================================
 
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -240,7 +240,15 @@ export default function RequisitionDetailPage() {
             <p className="text-muted-foreground">
               {requisition.department_name} • Criada em {format(new Date(requisition.created_at), "dd 'de' MMMM 'de' yyyy 'às' HH:mm", { locale: pt })}
               {requisition.transfer_id && (
-                <> • Transferência: <span className="font-mono text-xs">{requisition.transfer_id.slice(0, 8)}…</span></>
+                <>
+                  {' • '}
+                  <Link
+                    to={`/transfers/${requisition.transfer_id}`}
+                    className="text-primary hover:underline font-mono text-xs"
+                  >
+                    Transferência {requisition.transfer_id.slice(0, 8)}…
+                  </Link>
+                </>
               )}
             </p>
           </div>

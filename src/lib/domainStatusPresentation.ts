@@ -1,6 +1,6 @@
 /**
  * Apresentação canónica de estados (UI) — alinhada com public.requisitions / public.transfers.
- * Fase 3.1B: convergência semântica/visual; stores podem ainda emitir valores legacy até 3.2/3.3.
+ * Fase 3.3: transferências via public.transfers; aliases legacy apenas para dados antigos.
  */
 
 import type { LucideIcon } from 'lucide-react';
@@ -20,7 +20,7 @@ const LEGACY_REQUISITION_STATUS_ALIASES: Record<string, RequisitionStatus> = {
   pending: 'submitted',
 };
 
-/** Valores legacy de transferência emitidos por transferStore (movimentos stock_movements) */
+/** Valores legacy de transferência em dados históricos */
 const LEGACY_TRANSFER_STATUS_ALIASES: Record<string, TransferStatus> = {
   pending: 'draft',
   confirmed: 'received',

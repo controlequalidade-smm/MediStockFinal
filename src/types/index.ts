@@ -311,9 +311,13 @@ export interface Transfer {
   notes: string | null;
   created_by: string; // UUID
   created_by_name?: string;
-  confirmed_by: string | null; // UUID — legado UI; preferir auditoria/RPC na BD
+  dispatched_at?: string | null;
+  received_at?: string | null;
+  /** @deprecated Usar dispatched_at — mantido para leitura legacy */
+  confirmed_by: string | null;
   confirmed_by_name?: string;
-  confirmed_at: string | null; // legado UI — BD: dispatched_at / received_at conforme estado
+  /** @deprecated Usar dispatched_at */
+  confirmed_at: string | null;
   rejected_reason: string | null;
   created_at: string;
   updated_at: string;

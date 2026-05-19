@@ -33,16 +33,14 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { 
   ArrowLeft,
   FileText, 
-  Clock, 
   CheckCircle2, 
   XCircle, 
-  Package,
   AlertTriangle,
   Loader2,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
-import { Requisition, RequisitionStatus } from '@/types';
+import { Requisition } from '@/types';
 import {
   getRequisitionByIdAsync,
   updateRequisitionStatusAsync,
@@ -51,15 +49,7 @@ import {
 } from '@/lib/requisitionStore';
 import { toast } from 'sonner';
 import { isAdminRole } from '@/lib/departmentAccessControl';
-
-const STATUS_CONFIG: Record<RequisitionStatus, { label: string; color: string; icon: React.ElementType }> = {
-  draft: { label: 'Rascunho', color: 'bg-muted text-muted-foreground', icon: FileText },
-  submitted: { label: 'Submetida', color: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200', icon: Clock },
-  approved: { label: 'Aprovada', color: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200', icon: CheckCircle2 },
-  rejected: { label: 'Rejeitada', color: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200', icon: XCircle },
-  partially_fulfilled: { label: 'Parcial', color: 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200', icon: Package },
-  fulfilled: { label: 'Cumprida', color: 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200', icon: Package },
-};
+import { RequisitionStatusBadge } from '@/components/domain/RequisitionStatusBadge';
 
 export default function RequisitionDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -208,16 +198,14 @@ export default function RequisitionDetailPage() {
     );
   }
 
-  const statusConfig = STATUS_CONFIG[requisition.status];
-  const StatusIcon = statusConfig.icon;
-
   // Calculate totals
   const totalRequested = requisition.items.reduce((sum, i) => sum + i.requested_quantity, 0);
   const totalApproved = requisition.items.reduce((sum, i) => sum + (i.approved_quantity ?? 0), 0);
   const totalDelivered = requisition.items.reduce((sum, i) => sum + (i.delivered_quantity ?? 0), 0);
 
-  const canApprove = (requisition.status === 'submitted' || requisition.status === 'draft') && 
-                     (isAdminUser || hasRole(['pharmacy_manager']));
+  const canApprove =
+    requisition.status === 'submitted' &&
+    (isAdminUser || hasRole(['pharmacy_manager', 'manager']));
 
   return (
     <div className="space-y-6">
@@ -230,10 +218,7 @@ export default function RequisitionDetailPage() {
           <div>
             <div className="flex items-center gap-3">
               <h1 className="text-2xl font-bold">Requisição</h1>
-              <Badge className={statusConfig.color}>
-                <StatusIcon className="h-3 w-3 mr-1" />
-                {statusConfig.label}
-              </Badge>
+              <RequisitionStatusBadge status={requisition.status} />
             </div>
             <p className="text-muted-foreground">
               {requisition.department_name} • Criada em {format(new Date(requisition.created_at), "dd 'de' MMMM 'de' yyyy 'às' HH:mm", { locale: pt })}

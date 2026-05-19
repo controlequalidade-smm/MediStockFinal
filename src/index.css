@@ -86,9 +86,16 @@
     --status-valid: 142 71% 42%;
     --status-expiring: 38 92% 50%;
     --status-expired: 0 84% 45%;
-    --status-pending: 356 72% 52%;
-    --status-confirmed: 142 71% 42%;
+    /* Requisition / transfer lifecycle (canónico — Fase 3.1B) */
+    --status-draft: 0 0% 45%;
+    --status-submitted: 210 90% 50%;
+    --status-dispatched: 38 92% 50%;
+    --status-received: 142 71% 42%;
+    --status-cancelled: 0 0% 50%;
     --status-rejected: 0 84% 45%;
+    /* Aliases legacy (evitar em código novo) */
+    --status-pending: var(--status-submitted);
+    --status-confirmed: var(--status-received);
   }
 
   .dark {
@@ -147,9 +154,14 @@
     --status-valid: 142 71% 35%;
     --status-expiring: 38 92% 42%;
     --status-expired: 0 70% 42%;
-    --status-pending: 356 72% 52%;
-    --status-confirmed: 142 71% 35%;
+    --status-draft: 0 0% 55%;
+    --status-submitted: 210 90% 55%;
+    --status-dispatched: 38 92% 45%;
+    --status-received: 142 71% 35%;
+    --status-cancelled: 0 0% 45%;
     --status-rejected: 0 70% 42%;
+    --status-pending: var(--status-submitted);
+    --status-confirmed: var(--status-received);
   }
 }
 
@@ -196,16 +208,33 @@
     @apply bg-destructive/10 text-destructive border-destructive/30;
   }
 
-  .status-pending {
-    @apply bg-primary/10 text-primary border-primary/30;
+  .status-submitted {
+    @apply bg-info/10 text-info border-info/30;
   }
 
-  .status-confirmed {
+  .status-dispatched {
+    @apply bg-warning/10 text-warning border-warning/30;
+  }
+
+  .status-received {
     @apply bg-success/10 text-success border-success/30;
+  }
+
+  .status-cancelled {
+    @apply bg-muted/10 text-muted-foreground border-muted/30;
   }
 
   .status-rejected {
     @apply bg-destructive/10 text-destructive border-destructive/30;
+  }
+
+  /* Aliases legacy — preferir classes canónicas acima */
+  .status-pending {
+    @apply bg-info/10 text-info border-info/30;
+  }
+
+  .status-confirmed {
+    @apply bg-success/10 text-success border-success/30;
   }
 
   /* Card hover effect */

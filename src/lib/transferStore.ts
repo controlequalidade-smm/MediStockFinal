@@ -51,7 +51,8 @@ export async function getTransfersAsync(filters?: {
     from_department_name: m.movement_type === 'transfer_out' ? (m.departments as { name: string } | null)?.name : 'Armazém Central',
     to_department_id: m.movement_type === 'transfer_in' ? m.department_id || '' : '',
     to_department_name: m.movement_type === 'transfer_in' ? (m.departments as { name: string } | null)?.name : undefined,
-    status: 'confirmed' as TransferStatus,
+    // UI canónica: movimentos ledger concluídos ≈ received (ver domainStatusPresentation)
+    status: 'received' as TransferStatus,
     notes: m.notes,
     created_by: m.created_by || '',
     created_by_name: undefined,
@@ -74,11 +75,12 @@ export async function getTransfersAsync(filters?: {
 }
 
 export async function getPendingTransfersCountAsync(): Promise<number> {
-  // Since we use movements directly, pending transfers = pending requisitions
+  // Fase 3.1B: métrica semântica = requisições submetidas (fila de aprovação).
+  // TODO Phase 3.3: contar public.transfers em draft/dispatched quando transferStore migrar.
   const { count, error } = await supabase
     .from('requisitions')
     .select('id', { count: 'exact', head: true })
-    .eq('status', 'pending');
+    .eq('status', 'submitted');
 
   if (error) throw error;
   return count || 0;
@@ -104,7 +106,8 @@ export async function getTransferByIdAsync(id: string): Promise<Transfer | null>
     from_department_name: data.movement_type === 'transfer_out' ? (data.departments as { name: string } | null)?.name : 'Armazém Central',
     to_department_id: data.movement_type === 'transfer_in' ? data.department_id || '' : '',
     to_department_name: data.movement_type === 'transfer_in' ? (data.departments as { name: string } | null)?.name : undefined,
-    status: 'confirmed' as TransferStatus,
+    // UI canónica: movimentos ledger concluídos ≈ received (ver domainStatusPresentation)
+    status: 'received' as TransferStatus,
     notes: data.notes,
     created_by: data.created_by || '',
     created_by_name: undefined,
@@ -185,7 +188,7 @@ export async function createTransferAsync(data: CreateTransferData): Promise<Tra
     id: transferItems[0]?.id || '',
     from_department_id: data.from_department_id,
     to_department_id: data.to_department_id,
-    status: 'confirmed',
+    status: 'received',
     notes: data.notes,
     created_by: data.user_id,
     created_at: new Date().toISOString(),

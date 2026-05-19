@@ -40,11 +40,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { 
   Plus, 
   Eye, 
-  FileText, 
-  Clock, 
-  CheckCircle2, 
-  XCircle, 
-  Package,
   AlertTriangle,
   Send,
   Trash2,
@@ -53,12 +48,11 @@ import {
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
-import { Requisition, RequisitionStatus, Department } from '@/types';
+import { Requisition, Department } from '@/types';
 import {
   getRequisitionsAsync,
   getRequisitionStatsAsync,
   createRequisitionAsync,
-  updateRequisitionStatusAsync,
   getProductsForRequisitionAsync,
   getStockDeficitsAsync,
   RequisitionStats,
@@ -66,15 +60,11 @@ import {
 import { getDepartmentsAsync } from '@/lib/stockStore';
 import { isAdminRole } from '@/lib/departmentAccessControl';
 import { toast } from 'sonner';
-
-const STATUS_CONFIG: Record<RequisitionStatus, { label: string; color: string; icon: React.ElementType }> = {
-  draft: { label: 'Rascunho', color: 'bg-muted text-muted-foreground', icon: FileText },
-  submitted: { label: 'Submetida', color: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200', icon: Clock },
-  approved: { label: 'Aprovada', color: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200', icon: CheckCircle2 },
-  rejected: { label: 'Rejeitada', color: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200', icon: XCircle },
-  partially_fulfilled: { label: 'Parcial', color: 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200', icon: Package },
-  fulfilled: { label: 'Cumprida', color: 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200', icon: Package },
-};
+import {
+  normalizeRequisitionStatus,
+  REQUISITION_STATUS_FILTER_OPTIONS,
+} from '@/lib/domainStatusPresentation';
+import { RequisitionStatusBadge } from '@/components/domain/RequisitionStatusBadge';
 
 export default function RequisitionsPage() {
   const { user, hasRole } = useAuth();
@@ -91,7 +81,8 @@ export default function RequisitionsPage() {
   const [requisitions, setRequisitions] = useState<Requisition[]>([]);
   const [stats, setStats] = useState<RequisitionStats>({
     total: 0, open: 0, draft: 0, submitted: 0, approved: 0, rejected: 0,
-    partially_fulfilled: 0, fulfilled: 0, proactive_total: 0, proactive_open: 0
+    partially_fulfilled: 0, fulfilled: 0, partially_received: 0, received: 0, cancelled: 0,
+    proactive_total: 0, proactive_open: 0,
   });
   const [departments, setDepartments] = useState<Department[]>([]);
   const [products, setProducts] = useState<Array<{ id: string; name: string; code: string; current_stock: number; min_stock: number; max_stock: number }>>([]);
@@ -151,7 +142,9 @@ export default function RequisitionsPage() {
     let result = requisitions;
     
     if (statusFilter !== 'all') {
-      result = result.filter(r => r.status === statusFilter);
+      result = result.filter(
+        r => normalizeRequisitionStatus(r.status) === statusFilter,
+      );
     }
     
     if (departmentFilter !== 'all') {
@@ -329,7 +322,7 @@ export default function RequisitionsPage() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Pendentes</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">Submetidas</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-bold text-blue-600">{stats.submitted}</p>
@@ -365,12 +358,11 @@ export default function RequisitionsPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Todos os estados</SelectItem>
-                  <SelectItem value="draft">Rascunho</SelectItem>
-                  <SelectItem value="submitted">Submetida</SelectItem>
-                  <SelectItem value="approved">Aprovada</SelectItem>
-                  <SelectItem value="rejected">Rejeitada</SelectItem>
-                  <SelectItem value="partially_fulfilled">Parcialmente Cumprida</SelectItem>
-                  <SelectItem value="fulfilled">Cumprida</SelectItem>
+                  {REQUISITION_STATUS_FILTER_OPTIONS.map(opt => (
+                    <SelectItem key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -448,8 +440,6 @@ export default function RequisitionsPage() {
                 </TableRow>
               ) : (
                 filteredRequisitions.map((req) => {
-                  const statusConfig = STATUS_CONFIG[req.status];
-                  const StatusIcon = statusConfig.icon;
                   const totals = getRequisitionTotals(req);
                   
                   return (
@@ -459,10 +449,7 @@ export default function RequisitionsPage() {
                       </TableCell>
                       <TableCell>{req.department_name || 'N/A'}</TableCell>
                       <TableCell>
-                        <Badge className={statusConfig.color}>
-                          <StatusIcon className="h-3 w-3 mr-1" />
-                          {statusConfig.label}
-                        </Badge>
+                        <RequisitionStatusBadge status={req.status} />
                       </TableCell>
                       <TableCell className="text-right">{req.items.length}</TableCell>
                       <TableCell className="text-right">{totals.requested}</TableCell>

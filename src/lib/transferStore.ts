@@ -6,14 +6,17 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import type { QueryData } from '@supabase/supabase-js';
-import { Transfer, TransferItem, TransferStatus } from '@/types';
-import { normalizeTransferStatus, IN_TRANSIT_TRANSFER_STATUSES } from '@/lib/domainStatusPresentation';
+import { Transfer, TransferItem } from '@/types';
+import {
+  resolveTransferStatus,
+  normalizeTransferStatus,
+  IN_TRANSIT_TRANSFER_STATUSES,
+  TRANSFER_RECEIVE_ELIGIBLE_STATUSES,
+  type TransferStatus,
+} from '@/domain/statusRegistry';
+import type { TransferFilters } from '@/types';
 
-export interface TransferFilters {
-  status?: TransferStatus;
-  source_department_id?: string;
-  target_department_id?: string;
-}
+export type { TransferFilters };
 
 export interface TransferRpcItemPayload {
   product_id: string;
@@ -85,7 +88,7 @@ function mapTransferRow(row: TransferRow): Transfer {
     from_department_name: row.source_department?.name,
     to_department_id: row.target_department_id,
     to_department_name: row.target_department?.name,
-    status: normalizeTransferStatus(row.status),
+    status: resolveTransferStatus(row.status),
     requisition_id: row.requisition_id,
     notes: null,
     created_by: row.created_by,
@@ -214,7 +217,7 @@ export async function receiveTransferAsync(
 
 export function canDispatchTransfer(transfer: Transfer): boolean {
   const status = normalizeTransferStatus(transfer.status);
-  if (status !== 'draft' && status !== 'dispatched') return false;
+  if (!status || (status !== 'draft' && status !== 'dispatched')) return false;
   return transfer.items.some(
     i => (i.quantity_approved ?? 0) > (i.quantity_dispatched ?? 0),
   );
@@ -222,7 +225,9 @@ export function canDispatchTransfer(transfer: Transfer): boolean {
 
 export function canReceiveTransfer(transfer: Transfer): boolean {
   const status = normalizeTransferStatus(transfer.status);
-  if (!['draft', 'dispatched', 'partially_received'].includes(status)) return false;
+  if (!status || !TRANSFER_RECEIVE_ELIGIBLE_STATUSES.includes(status)) {
+    return false;
+  }
   return transfer.items.some(
     i => (i.quantity_dispatched ?? 0) > (i.quantity_received ?? 0),
   );

@@ -1,4 +1,4 @@
-﻿// ============================================
+// ============================================
 // MediStock - Página de Transferências
 // Fase 3.3: public.transfers + RPC dispatch/receive
 // ============================================
@@ -8,7 +8,7 @@ import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
 import { Transfer, TransferItem } from '@/types';
-import type { TransferStatus } from '@/types';
+import type { TransferStatus } from '@/domain/statusRegistry';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import {
@@ -27,11 +27,11 @@ import { useToast } from '@/hooks/use-toast';
 import { ArrowRightLeft, RefreshCw, ChevronRight, Info } from 'lucide-react';
 import { getTransfersAsync } from '@/lib/transferStore';
 import {
-  IN_TRANSIT_TRANSFER_STATUSES,
   TRANSFER_STATUS_TAB_OPTIONS,
-  normalizeTransferStatus,
   transferMatchesTab,
-} from '@/lib/domainStatusPresentation';
+  isInTransitTransferStatus,
+  normalizeTransferStatus,
+} from '@/domain/statusRegistry';
 import { TransferStatusBadge } from '@/components/domain/TransferStatusBadge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
@@ -85,7 +85,7 @@ export default function TransfersPage() {
   );
 
   const inTransitCount = visibleTransfers.filter(t =>
-    IN_TRANSIT_TRANSFER_STATUSES.includes(normalizeTransferStatus(t.status)),
+    isInTransitTransferStatus(t.status),
   ).length;
 
   const receivedCount = visibleTransfers.filter(
@@ -93,7 +93,7 @@ export default function TransfersPage() {
   ).length;
 
   const totalInTransitValue = visibleTransfers
-    .filter(t => IN_TRANSIT_TRANSFER_STATUSES.includes(normalizeTransferStatus(t.status)))
+    .filter(t => isInTransitTransferStatus(t.status))
     .reduce(
       (acc, t) =>
         acc +

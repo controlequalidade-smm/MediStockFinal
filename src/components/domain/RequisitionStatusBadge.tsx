@@ -1,5 +1,5 @@
 import { Badge } from '@/components/ui/badge';
-import { getRequisitionStatusPresentation } from '@/lib/domainStatusPresentation';
+import { getRequisitionStatusPresentation } from '@/domain/statusRegistry';
 
 interface RequisitionStatusBadgeProps {
   status: string | null | undefined;

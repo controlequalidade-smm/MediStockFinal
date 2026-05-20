@@ -62,14 +62,17 @@ import { isAdminRole } from '@/lib/departmentAccessControl';
 import { toast } from 'sonner';
 import {
   isCanonicalRequisitionStatus,
+  isRequisitionStatus,
   REQUISITION_STATUS_FILTER_OPTIONS,
   type RequisitionStatus,
 } from '@/domain/statusRegistry';
+
+type RequisitionStatusFilter = 'all' | RequisitionStatus;
 import { RequisitionStatusBadge } from '@/components/domain/RequisitionStatusBadge';
 
 export default function RequisitionsPage() {
   const { user, hasRole } = useAuth();
-  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [statusFilter, setStatusFilter] = useState<RequisitionStatusFilter>('all');
   const [departmentFilter, setDepartmentFilter] = useState<string>('all');
   const [dateFromFilter, setDateFromFilter] = useState<string>('');
   const [dateToFilter, setDateToFilter] = useState<string>('');
@@ -144,9 +147,7 @@ export default function RequisitionsPage() {
     
     if (statusFilter !== 'all') {
       result = result.filter(
-        r =>
-          isCanonicalRequisitionStatus(r.status) &&
-          r.status === (statusFilter as RequisitionStatus),
+        r => isCanonicalRequisitionStatus(r.status) && r.status === statusFilter,
       );
     }
     
@@ -359,7 +360,14 @@ export default function RequisitionsPage() {
           <div className="flex flex-wrap gap-4">
             <div className="w-48">
               <Label className="text-xs text-muted-foreground">Estado</Label>
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <Select
+                value={statusFilter}
+                onValueChange={(value) => {
+                  if (value === 'all' || isRequisitionStatus(value)) {
+                    setStatusFilter(value);
+                  }
+                }}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="Todos os estados" />
                 </SelectTrigger>

@@ -11,14 +11,12 @@ import {
   resolveTransferStatus,
   normalizeTransferStatus,
   IN_TRANSIT_TRANSFER_STATUSES,
+  TRANSFER_RECEIVE_ELIGIBLE_STATUSES,
   type TransferStatus,
 } from '@/domain/statusRegistry';
+import type { TransferFilters } from '@/types';
 
-export interface TransferFilters {
-  status?: TransferStatus;
-  source_department_id?: string;
-  target_department_id?: string;
-}
+export type { TransferFilters };
 
 export interface TransferRpcItemPayload {
   product_id: string;
@@ -227,10 +225,7 @@ export function canDispatchTransfer(transfer: Transfer): boolean {
 
 export function canReceiveTransfer(transfer: Transfer): boolean {
   const status = normalizeTransferStatus(transfer.status);
-  if (
-    !status ||
-    !(['draft', 'dispatched', 'partially_received'] as const).includes(status)
-  ) {
+  if (!status || !TRANSFER_RECEIVE_ELIGIBLE_STATUSES.includes(status)) {
     return false;
   }
   return transfer.items.some(

@@ -113,8 +113,11 @@ export const REQUISITION_RPC_TRANSITIONS = {
 } as const;
 
 /** Estados elegíveis para rpc_requisition_close_remaining (UI guards) */
-export const REQUISITION_CLOSE_REMAINING_FROM_STATUSES: readonly RequisitionStatus[] =
+export const REQUISITION_CLOSE_REMAINING_FROM_STATUSES =
   REQUISITION_RPC_TRANSITIONS.close_remaining.from;
+
+export type RequisitionCloseRemainingFromStatus =
+  (typeof REQUISITION_CLOSE_REMAINING_FROM_STATUSES)[number];
 
 export const TRANSFER_RPC_TRANSITIONS = {
   dispatch: {
@@ -126,6 +129,13 @@ export const TRANSFER_RPC_TRANSITIONS = {
     requisitionSync: ['partially_received', 'received'] as const,
   },
 } as const;
+
+/** Estados de cabeçalho elegíveis para rpc_transfer_receive (UI guards) */
+export const TRANSFER_RECEIVE_ELIGIBLE_STATUSES =
+  TRANSFER_RPC_TRANSITIONS.receive.header;
+
+export type TransferReceiveEligibleStatus =
+  (typeof TRANSFER_RECEIVE_ELIGIBLE_STATUSES)[number];
 
 // ---------------------------------------------------------------------------
 // Presentation
@@ -434,8 +444,6 @@ export function transferMatchesTab(
   tab: 'all' | TransferStatus,
 ): boolean {
   if (tab === 'all') return true;
-  if (rawStatus === UNKNOWN_TRANSFER_STATUS) return false;
-  if (isTransferStatus(rawStatus)) return rawStatus === tab;
   const canonical = normalizeTransferStatus(rawStatus);
   return canonical === tab;
 }
@@ -451,24 +459,24 @@ export function isOpenRequisitionStatus(raw: string | null | undefined): boolean
   );
 }
 
+function isRequisitionCloseRemainingFromStatus(
+  status: RequisitionStatus,
+): status is RequisitionCloseRemainingFromStatus {
+  return REQUISITION_CLOSE_REMAINING_FROM_STATUSES.some(s => s === status);
+}
+
 export function isRequisitionCloseRemainingEligible(
   status: RequisitionStatusResolvable,
 ): boolean {
   return (
     isCanonicalRequisitionStatus(status) &&
-    (REQUISITION_CLOSE_REMAINING_FROM_STATUSES as readonly string[]).includes(
-      status,
-    )
+    isRequisitionCloseRemainingFromStatus(status)
   );
 }
 
 export function isInTransitTransferStatus(
   raw: string | null | undefined,
 ): boolean {
-  if (raw === UNKNOWN_TRANSFER_STATUS) return false;
-  if (isTransferStatus(raw)) {
-    return IN_TRANSIT_TRANSFER_STATUSES.includes(raw);
-  }
   const canonical = normalizeTransferStatus(raw);
   return (
     canonical != null && IN_TRANSIT_TRANSFER_STATUSES.includes(canonical)

@@ -621,12 +621,8 @@ export interface MovementFilters {
 /** Filtros para listagem de public.transfers (ciclo logístico), não para stock_movements. */
 export interface TransferFilters {
   status?: TransferStatus;
-  from_department_id?: string;
-  to_department_id?: string;
-  from_date?: string;
-  to_date?: string;
-  page?: number;
-  per_page?: number;
+  source_department_id?: string;
+  target_department_id?: string;
 }
 
 export interface StockFilters {

@@ -3,6 +3,7 @@
 // ============================================
 
 import { supabase } from '@/integrations/supabase/client';
+import type { QueryData } from '@supabase/supabase-js';
 
 export interface SaleItemInput {
   product_id: string;
@@ -19,6 +20,49 @@ export interface SaleSummary {
   discount: number;
   tax: number;
   created_at: string;
+}
+
+const salesQuery = supabase
+  .from('sales')
+  .select('id, department_id, total, discount, tax, created_at, departments(name)');
+type SaleRow = QueryData<typeof salesQuery>[number];
+
+const saleItemsQuery = supabase
+  .from('sale_items')
+  .select('quantity, unit_price, unit_cost, line_total, margin, products(name, sku), batches(batch_number)');
+type SaleItemRow = QueryData<typeof saleItemsQuery>[number];
+
+function relationName(value: unknown): string | undefined {
+  if (value && typeof value === 'object' && 'name' in value && typeof value.name === 'string') {
+    return value.name;
+  }
+  return undefined;
+}
+
+function relationSku(value: unknown): string | undefined {
+  if (value && typeof value === 'object' && 'sku' in value && typeof value.sku === 'string') {
+    return value.sku;
+  }
+  return undefined;
+}
+
+function relationBatchNumber(value: unknown): string | undefined {
+  if (value && typeof value === 'object' && 'batch_number' in value && typeof value.batch_number === 'string') {
+    return value.batch_number;
+  }
+  return undefined;
+}
+
+function mapSaleRow(row: SaleRow): SaleSummary {
+  return {
+    id: row.id,
+    department_id: row.department_id,
+    department_name: relationName(row.departments),
+    total: Number(row.total || 0),
+    discount: Number(row.discount || 0),
+    tax: Number(row.tax || 0),
+    created_at: row.created_at,
+  };
 }
 
 export async function getSalesAsync(filters?: {
@@ -39,15 +83,7 @@ export async function getSalesAsync(filters?: {
   const { data, error } = await query;
   if (error) throw error;
 
-  return (data || []).map((row) => ({
-    id: row.id,
-    department_id: row.department_id,
-    department_name: (row.departments as { name: string } | null)?.name,
-    total: Number(row.total || 0),
-    discount: Number(row.discount || 0),
-    tax: Number(row.tax || 0),
-    created_at: row.created_at,
-  }));
+  return (data ?? []).map(mapSaleRow);
 }
 
 export async function getSaleByIdAsync(id: string): Promise<SaleSummary | null> {
@@ -60,15 +96,7 @@ export async function getSaleByIdAsync(id: string): Promise<SaleSummary | null> 
   if (error) throw error;
   if (!data) return null;
 
-  return {
-    id: data.id,
-    department_id: data.department_id,
-    department_name: (data.departments as { name: string } | null)?.name,
-    total: Number(data.total || 0),
-    discount: Number(data.discount || 0),
-    tax: Number(data.tax || 0),
-    created_at: data.created_at,
-  };
+  return mapSaleRow(data);
 }
 
 export async function getSaleItemsAsync(saleId: string): Promise<Array<{
@@ -87,9 +115,9 @@ export async function getSaleItemsAsync(saleId: string): Promise<Array<{
 
   if (error) throw error;
 
-  return (data || []).map((row) => ({
-    product: `${(row.products as { name: string; sku: string } | null)?.name || 'Produto'} (${(row.products as { name: string; sku: string } | null)?.sku || '-'})`,
-    batch: (row.batches as { batch_number: string } | null)?.batch_number || '-',
+  return (data ?? []).map((row: SaleItemRow) => ({
+    product: `${relationName(row.products) || 'Produto'} (${relationSku(row.products) || '-'})`,
+    batch: relationBatchNumber(row.batches) || '-',
     quantity: row.quantity || 0,
     unit_price: Number(row.unit_price || 0),
     unit_cost: Number(row.unit_cost || 0),

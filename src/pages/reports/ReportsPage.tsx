@@ -13,11 +13,42 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import type { QueryData } from '@supabase/supabase-js';
 import { getDepartmentsAsync, getStockItemsAsync } from '@/lib/stockStore';
 import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { CalendarIcon } from 'lucide-react';
+
+const consumptionQuery = supabase
+  .from('stock_movements')
+  .select('quantity, unit_price, created_at, departments(name)')
+  .eq('movement_type', 'consumption');
+type ConsumptionRow = QueryData<typeof consumptionQuery>[number];
+
+const movementQuery = supabase
+  .from('stock_movements')
+  .select('movement_type, quantity, unit_price, created_at, departments(name), products(name, sku)');
+type MovementReportRow = QueryData<typeof movementQuery>[number];
+
+const salesQuery = supabase
+  .from('sales')
+  .select('total, discount, tax, created_at, departments(name)');
+type SalesReportRow = QueryData<typeof salesQuery>[number];
+
+function relationName(value: unknown): string | undefined {
+  if (value && typeof value === 'object' && 'name' in value && typeof value.name === 'string') {
+    return value.name;
+  }
+  return undefined;
+}
+
+function relationSku(value: unknown): string | undefined {
+  if (value && typeof value === 'object' && 'sku' in value && typeof value.sku === 'string') {
+    return value.sku;
+  }
+  return undefined;
+}
 
 export default function ReportsPage() {
   const [selectedDepartment, setSelectedDepartment] = useState('');
@@ -129,10 +160,10 @@ export default function ReportsPage() {
         if (error) throw error;
 
         const grouped = new Map<string, number>();
-        (data || []).forEach((row) => {
+        (data ?? []).forEach((row: ConsumptionRow) => {
           const date = new Date(row.created_at);
           const month = format(date, 'MMMM yyyy', { locale: pt });
-          const deptName = (row.departments as { name: string } | null)?.name || 'Departamento';
+          const deptName = relationName(row.departments) || 'Departamento';
           const key = `${deptName}__${month}`;
           const qty = row.quantity || 0;
           const value = qty * Number(row.unit_price || 0);
@@ -184,16 +215,15 @@ export default function ReportsPage() {
         const { data, error } = await query;
         if (error) throw error;
 
-        const rows = (data || []).map((row) => {
-          const product = row.products as { name: string; sku: string } | null;
-          const department = (row.departments as { name: string } | null)?.name || 'Departamento';
+        const rows = (data ?? []).map((row: MovementReportRow) => {
+          const department = relationName(row.departments) || 'Departamento';
           const qty = row.quantity || 0;
           const unitPrice = Number(row.unit_price || 0);
           return {
             date: row.created_at,
             type: row.movement_type,
             department,
-            product: product ? `${product.name} (${product.sku || '-'})` : 'Produto',
+            product: `${relationName(row.products) || 'Produto'} (${relationSku(row.products) || '-'})`,
             quantity: qty,
             unit_price: unitPrice,
             total: qty * unitPrice,
@@ -237,9 +267,9 @@ export default function ReportsPage() {
         const { data, error } = await query;
         if (error) throw error;
 
-        const rows = (data || []).map((row) => ({
+        const rows = (data ?? []).map((row: SalesReportRow) => ({
           date: row.created_at,
-          department: (row.departments as { name: string } | null)?.name || 'Departamento',
+          department: relationName(row.departments) || 'Departamento',
           total: Number(row.total || 0),
           discount: Number(row.discount || 0),
           tax: Number(row.tax || 0),

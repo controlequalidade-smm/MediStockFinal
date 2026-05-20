@@ -33,6 +33,29 @@ import { isAdminRole } from '@/lib/departmentAccessControl';
 import { getDepartmentsAsync } from '@/lib/stockStore';
 import { Department } from '@/types';
 
+type SecurityEventMetadata = {
+  user_department_id?: string | null;
+  attempted_department_id?: string;
+  is_proactive?: boolean;
+  action?: string;
+  user_role?: string;
+};
+
+function parseSecurityMetadata(value: Record<string, unknown> | undefined): SecurityEventMetadata {
+  if (!value || typeof value !== 'object') return {};
+  return {
+    user_department_id:
+      typeof value.user_department_id === 'string' || value.user_department_id === null
+        ? value.user_department_id
+        : undefined,
+    attempted_department_id:
+      typeof value.attempted_department_id === 'string' ? value.attempted_department_id : undefined,
+    is_proactive: typeof value.is_proactive === 'boolean' ? value.is_proactive : undefined,
+    action: typeof value.action === 'string' ? value.action : undefined,
+    user_role: typeof value.user_role === 'string' ? value.user_role : undefined,
+  };
+}
+
 export default function SecurityEventsPage() {
   const { user } = useAuth();
   const [departments, setDepartments] = useState<Department[]>([]);
@@ -218,13 +241,7 @@ export default function SecurityEventsPage() {
                 </TableHeader>
                 <TableBody>
                   {securityEvents.map((event) => {
-                    const metadata = event.metadata as {
-                      user_department_id?: string | null;
-                      attempted_department_id?: string;
-                      is_proactive?: boolean;
-                      action?: string;
-                      user_role?: string;
-                    } | undefined;
+                    const metadata = parseSecurityMetadata(event.metadata);
 
                     return (
                       <TableRow key={event.id} className="hover:bg-muted/30">

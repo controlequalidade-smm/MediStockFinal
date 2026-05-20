@@ -6,11 +6,13 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import type { QueryData } from '@supabase/supabase-js';
-import { Requisition, RequisitionItem, RequisitionStatus } from '@/types';
+import { Requisition, RequisitionItem } from '@/types';
 import {
+  resolveRequisitionStatus,
   normalizeRequisitionStatus,
   OPEN_REQUISITION_STATUSES,
-} from '@/lib/domainStatusPresentation';
+  type RequisitionStatus,
+} from '@/domain/statusRegistry';
 
 // ========== TYPES ==========
 
@@ -65,7 +67,7 @@ function mapRequisitionRow(r: RequisitionRow): Requisition {
     id: r.id,
     department_id: r.department_id,
     department_name: r.departments?.name,
-    status: normalizeRequisitionStatus(r.status),
+    status: resolveRequisitionStatus(r.status),
     requested_by: r.requester_id,
     requested_by_name: undefined,
     approved_by: r.approved_by ?? null,
@@ -176,7 +178,10 @@ export async function getRequisitionStatsAsync(): Promise<RequisitionStats> {
 
   return {
     total: all.length,
-    open: all.filter(r => OPEN_REQUISITION_STATUSES.includes(norm(r.status))).length,
+    open: all.filter(r => {
+      const s = norm(r.status);
+      return s != null && OPEN_REQUISITION_STATUSES.includes(s);
+    }).length,
     draft: all.filter(r => norm(r.status) === 'draft').length,
     submitted: all.filter(r => norm(r.status) === 'submitted').length,
     approved: all.filter(r => norm(r.status) === 'approved').length,

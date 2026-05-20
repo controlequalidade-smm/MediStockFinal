@@ -4,6 +4,13 @@
 // TODOS os IDs são UUID strings
 // ============================================
 
+import type {
+  RequisitionStatus,
+  TransferStatus,
+  RequisitionStatusResolvable,
+  TransferStatusResolvable,
+} from '@/domain/statusRegistry';
+
 // ========== ENUMS ==========
 
 export type UserRole = 
@@ -31,32 +38,14 @@ export type MovementType =
   | 'transfer_reversal'
   | 'sale';
 
-/**
- * Estado canónico de public.transfers.status (CHECK constraint na BD).
- * Ciclo de vida logístico; mutações via RPC (ex.: rpc_transfer_dispatch / rpc_transfer_receive).
- */
-export type TransferStatus =
-  | 'draft'
-  | 'dispatched'
-  | 'partially_received'
-  | 'received'
-  | 'rejected'
-  | 'cancelled';
-
-/**
- * Estado canónico de public.requisitions.status (CHECK constraint na BD).
- * Ciclo de vida de negócio; mutações via RPC (ex.: rpc_requisition_submit / approve / reject).
- */
-export type RequisitionStatus =
-  | 'draft'
-  | 'submitted'
-  | 'approved'
-  | 'rejected'
-  | 'partially_fulfilled'
-  | 'fulfilled'
-  | 'partially_received'
-  | 'received'
-  | 'cancelled';
+export type {
+  RequisitionStatus,
+  TransferStatus,
+  RequisitionStatusResolvable,
+  TransferStatusResolvable,
+  UnknownRequisitionStatus,
+  UnknownTransferStatus,
+} from '@/domain/statusRegistry';
 
 export type BatchStatus = 
   | 'valid' 
@@ -306,7 +295,7 @@ export interface Transfer {
   from_department_name?: string;
   to_department_id: string; // UUID — BD: target_department_id
   to_department_name?: string;
-  status: TransferStatus;
+  status: TransferStatusResolvable;
   requisition_id?: string | null; // UUID — public.transfers.requisition_id
   notes: string | null;
   created_by: string; // UUID
@@ -349,13 +338,13 @@ export interface TransferItem {
 
 /**
  * Cabeçalho de requisição (public.requisitions).
- * status segue RequisitionStatus; transições via RPC, não UPDATE directo na UI.
+ * status canónico ou `unknown` (S1 registry); transições via RPC, não UPDATE directo na UI.
  */
 export interface Requisition {
   id: string; // UUID
   department_id: string; // UUID
   department_name?: string;
-  status: RequisitionStatus;
+  status: RequisitionStatusResolvable;
   requested_by: string; // UUID
   requested_by_name?: string;
   approved_by: string | null; // UUID

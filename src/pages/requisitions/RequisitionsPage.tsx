@@ -61,9 +61,10 @@ import { getDepartmentsAsync } from '@/lib/stockStore';
 import { isAdminRole } from '@/lib/departmentAccessControl';
 import { toast } from 'sonner';
 import {
-  normalizeRequisitionStatus,
+  isCanonicalRequisitionStatus,
   REQUISITION_STATUS_FILTER_OPTIONS,
-} from '@/lib/domainStatusPresentation';
+  type RequisitionStatus,
+} from '@/domain/statusRegistry';
 import { RequisitionStatusBadge } from '@/components/domain/RequisitionStatusBadge';
 
 export default function RequisitionsPage() {
@@ -143,7 +144,9 @@ export default function RequisitionsPage() {
     
     if (statusFilter !== 'all') {
       result = result.filter(
-        r => normalizeRequisitionStatus(r.status) === statusFilter,
+        r =>
+          isCanonicalRequisitionStatus(r.status) &&
+          r.status === (statusFilter as RequisitionStatus),
       );
     }
     

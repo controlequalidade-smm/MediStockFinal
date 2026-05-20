@@ -39,7 +39,8 @@ import {
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
-import { Requisition, RequisitionStatus } from '@/types';
+import { Requisition } from '@/types';
+import { isRequisitionCloseRemainingEligible } from '@/domain/statusRegistry';
 import {
   getRequisitionByIdAsync,
   submitRequisitionAsync,
@@ -50,12 +51,6 @@ import {
 import { toast } from 'sonner';
 import { isAdminRole } from '@/lib/departmentAccessControl';
 import { RequisitionStatusBadge } from '@/components/domain/RequisitionStatusBadge';
-
-const CLOSE_REMAINING_STATUSES: RequisitionStatus[] = [
-  'partially_fulfilled',
-  'fulfilled',
-  'partially_received',
-];
 
 export default function RequisitionDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -221,7 +216,7 @@ export default function RequisitionDetailPage() {
     (isAdminUser || hasRole(['pharmacy_manager', 'manager']));
 
   const canCloseRemaining =
-    CLOSE_REMAINING_STATUSES.includes(requisition.status) &&
+    isRequisitionCloseRemainingEligible(requisition.status) &&
     (isAdminUser || hasRole(['pharmacy_manager', 'manager']));
 
   return (

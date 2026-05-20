@@ -6,6 +6,7 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import { User, Department, Requisition, Transfer, Movement, EventLog, Product, Batch } from '@/types';
+import type { Tables } from '@/integrations/supabase/types';
 import { getAllEventLogs, logBackupCreated, logRestoreExecuted } from './eventLogStore';
 import { getTransfersAsync } from './transferStore';
 
@@ -76,6 +77,82 @@ export async function createBackup(adminId: string, adminName: string): Promise<
   // Registar evento de backup
   logBackupCreated(adminId, adminName, recordCounts);
 
+  const departments: Department[] = (departmentsRes.data ?? []).map((d: Tables<'departments'>) => ({
+    id: d.id,
+    name: d.name,
+    code: d.name.substring(0, 3).toUpperCase(),
+    description: d.description,
+    manager_id: d.manager_id,
+    is_central_warehouse: d.is_central_warehouse ?? false,
+    is_active: true,
+    created_at: d.created_at,
+    updated_at: d.updated_at,
+  }));
+
+  const products: Product[] = (productsRes.data ?? []).map((p: Tables<'products'>) => ({
+    id: p.id,
+    code: p.sku ?? '',
+    name: p.name,
+    description: p.description,
+    category_id: p.category_id,
+    supplier_id: p.supplier_id,
+    unit_of_measure: p.unit ?? 'un',
+    unit_price: p.unit_price,
+    min_stock: p.min_stock,
+    max_stock: p.max_stock,
+    current_stock: p.current_stock,
+    is_active: true,
+    created_at: p.created_at,
+    updated_at: p.updated_at,
+  }));
+
+  const batches: Batch[] = (batchesRes.data ?? []).map((b: Tables<'batches'>) => ({
+    id: b.id,
+    product_id: b.product_id,
+    batch_number: b.batch_number,
+    expiry_date: b.expiry_date,
+    manufacture_date: b.manufacture_date,
+    brand_id: null,
+    unit_cost: b.unit_cost,
+    quantity: b.quantity,
+    status: 'valid',
+    is_active: true,
+    created_at: b.created_at,
+  }));
+
+  const movements: Movement[] = (movementsRes.data ?? []).map((m: Tables<'stock_movements'>) => ({
+    id: m.id,
+    type: m.movement_type as Movement['type'],
+    batch_id: m.batch_id,
+    product_id: m.product_id,
+    quantity: m.quantity,
+    unit_cost: m.unit_price ?? m.unit_cost,
+    department_id: m.department_id,
+    supplier_id: null,
+    user_id: m.created_by,
+    notes: m.notes,
+    reference_id: null,
+    reference_type: null,
+    source: 'manual',
+    created_at: m.created_at,
+  }));
+
+  const requisitions: Requisition[] = (requisitionsRes.data ?? []).map((r: Tables<'requisitions'>) => ({
+    id: r.id,
+    department_id: r.department_id,
+    status: r.status as Requisition['status'],
+    requested_by: r.requester_id,
+    approved_by: r.approved_by,
+    justification_text: r.notes,
+    rejection_reason: r.rejected_reason ?? r.rejection_reason,
+    closure_reason: r.closure_reason ?? r.closed_reason,
+    transfer_id: null,
+    is_proactive: r.is_proactive,
+    created_at: r.created_at,
+    updated_at: r.updated_at,
+    items: [],
+  }));
+
   return {
     version: '2.0.0',
     created_at: new Date().toISOString(),
@@ -85,12 +162,12 @@ export async function createBackup(adminId: string, adminName: string): Promise<
     },
     data: {
       users: [],
-      departments: (departmentsRes.data as unknown as Department[]) || [],
-      products: (productsRes.data as unknown as Product[]) || [],
-      batches: (batchesRes.data as unknown as Batch[]) || [],
-      movements: (movementsRes.data as unknown as Movement[]) || [],
+      departments,
+      products,
+      batches,
+      movements,
       transfers: transfersData,
-      requisitions: (requisitionsRes.data as unknown as Requisition[]) || [],
+      requisitions,
       event_logs: eventLogs,
     },
     record_counts: recordCounts,

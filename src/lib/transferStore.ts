@@ -5,6 +5,7 @@
 // ============================================
 
 import { supabase } from '@/integrations/supabase/client';
+import type { QueryData } from '@supabase/supabase-js';
 import { Transfer, TransferItem, TransferStatus } from '@/types';
 import { normalizeTransferStatus, IN_TRANSIT_TRANSFER_STATUSES } from '@/lib/domainStatusPresentation';
 
@@ -24,37 +25,6 @@ export interface TransferRpcOptions {
   auditReason?: string;
   payload?: Record<string, unknown>;
 }
-
-type TransferItemRow = {
-  id: string;
-  product_id: string;
-  batch_id: string | null;
-  quantity_approved: number;
-  quantity_dispatched: number;
-  quantity_received: number;
-  quantity_rejected: number;
-  rejection_reason: string | null;
-  products: { name: string; sku: string | null } | null;
-  batches: { batch_number: string; unit_cost: number | null } | null;
-};
-
-type TransferRow = {
-  id: string;
-  status: string;
-  source_department_id: string;
-  target_department_id: string;
-  requisition_id: string | null;
-  created_at: string;
-  created_by: string;
-  dispatched_at: string | null;
-  received_at: string | null;
-  rejected_at: string | null;
-  cancelled_at: string | null;
-  rejection_reason: string | null;
-  source_department?: { name: string } | null;
-  target_department?: { name: string } | null;
-  transfer_items: TransferItemRow[] | null;
-};
 
 const TRANSFER_SELECT = `
   id,
@@ -84,6 +54,10 @@ const TRANSFER_SELECT = `
     batches(batch_number, unit_cost)
   )
 `;
+
+const transferListQuery = supabase.from('transfers').select(TRANSFER_SELECT);
+type TransferRow = QueryData<typeof transferListQuery>[number];
+type TransferItemRow = NonNullable<TransferRow['transfer_items']>[number];
 
 function mapTransferItem(row: TransferItemRow, transferId: string): TransferItem {
   const unitCost = row.batches?.unit_cost != null ? Number(row.batches.unit_cost) : 0;
@@ -130,14 +104,9 @@ function transferRpcError(error: { message?: string }): Error {
   return new Error(error.message || 'Operação de transferência falhou');
 }
 
-// Tabela ainda não está em Database gerado — cast seguro até regen types (Phase 3.3+)
-const transfersTable = () =>
-  (supabase as unknown as { from: (t: string) => ReturnType<typeof supabase.from> }).from(
-    'transfers',
-  );
-
 export async function getTransfersAsync(filters?: TransferFilters): Promise<Transfer[]> {
-  let query = transfersTable()
+  let query = supabase
+    .from('transfers')
     .select(TRANSFER_SELECT)
     .order('created_at', { ascending: false });
 
@@ -154,23 +123,25 @@ export async function getTransfersAsync(filters?: TransferFilters): Promise<Tran
   const { data, error } = await query;
 
   if (error) throw error;
-  return ((data as unknown as TransferRow[]) || []).map(mapTransferRow);
+  return (data ?? []).map(mapTransferRow);
 }
 
 export async function getTransferByIdAsync(id: string): Promise<Transfer | null> {
-  const { data, error } = await transfersTable()
+  const { data, error } = await supabase
+    .from('transfers')
     .select(TRANSFER_SELECT)
     .eq('id', id)
     .maybeSingle();
 
   if (error) throw error;
   if (!data) return null;
-  return mapTransferRow(data as unknown as TransferRow);
+  return mapTransferRow(data);
 }
 
 /** Transferências logísticas em trânsito (draft, dispatched, partially_received). */
 export async function getInTransitTransfersCountAsync(): Promise<number> {
-  const { count, error } = await transfersTable()
+  const { count, error } = await supabase
+    .from('transfers')
     .select('id', { count: 'exact', head: true })
     .in('status', [...IN_TRANSIT_TRANSFER_STATUSES]);
 

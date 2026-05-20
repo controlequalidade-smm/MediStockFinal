@@ -5,6 +5,7 @@
 // ===========================================
 
 import { supabase } from '@/integrations/supabase/client';
+import type { QueryData } from '@supabase/supabase-js';
 import { Requisition, RequisitionItem, RequisitionStatus } from '@/types';
 import {
   normalizeRequisitionStatus,
@@ -53,41 +54,6 @@ export interface CloseRequisitionRemainingOptions extends RequisitionRpcOptions 
   closureComment?: string;
   auditReason?: string;
 }
-
-type RequisitionItemRow = {
-  id: string;
-  product_id: string;
-  quantity_requested: number;
-  quantity_approved: number | null;
-  quantity_dispatched?: number | null;
-  quantity_received?: number | null;
-  products: {
-    name: string;
-    sku: string;
-    current_stock: number | null;
-    min_stock: number | null;
-    max_stock: number | null;
-  } | null;
-};
-
-type RequisitionRow = {
-  id: string;
-  department_id: string;
-  status: string | null;
-  requester_id: string;
-  notes: string | null;
-  approved_by?: string | null;
-  rejected_reason?: string | null;
-  rejection_reason?: string | null;
-  closure_reason?: string | null;
-  closed_reason?: string | null;
-  is_proactive?: boolean | null;
-  created_at: string;
-  updated_at: string;
-  departments: { name: string } | null;
-  transfers?: { id: string }[] | { id: string } | null;
-  requisition_items: RequisitionItemRow[] | null;
-};
 
 function mapRequisitionRow(r: RequisitionRow): Requisition {
   const transferRel = r.transfers;
@@ -150,6 +116,9 @@ const REQUISITION_SELECT = `
   )
 `;
 
+const requisitionListQuery = supabase.from('requisitions').select(REQUISITION_SELECT);
+type RequisitionRow = QueryData<typeof requisitionListQuery>[number];
+
 function requisitionRpcError(error: { message?: string; details?: string; hint?: string }): Error {
   return new Error(error.message || error.details || 'Operação de requisição falhou');
 }
@@ -176,7 +145,7 @@ export async function getRequisitionsAsync(filters?: {
 
   if (error) throw error;
 
-  return (data as RequisitionRow[]).map(mapRequisitionRow);
+  return (data ?? []).map(mapRequisitionRow);
 }
 
 export async function getRequisitionByIdAsync(id: string): Promise<Requisition | null> {
@@ -189,7 +158,7 @@ export async function getRequisitionByIdAsync(id: string): Promise<Requisition |
   if (error) throw error;
   if (!data) return null;
 
-  return mapRequisitionRow(data as RequisitionRow);
+  return mapRequisitionRow(data);
 }
 
 // ========== STATS (SUPABASE) ==========

@@ -54,6 +54,35 @@ export interface StockItem {
   alert_type: StockAlertType | null;
 }
 
+function relationName(value: unknown): string | undefined {
+  if (value && typeof value === 'object' && 'name' in value && typeof value.name === 'string') {
+    return value.name;
+  }
+  return undefined;
+}
+
+function relationSku(value: unknown): string | undefined {
+  if (value && typeof value === 'object' && 'sku' in value && typeof value.sku === 'string') {
+    return value.sku;
+  }
+  return undefined;
+}
+
+function relationBatchNumber(value: unknown): string | undefined {
+  if (value && typeof value === 'object' && 'batch_number' in value && typeof value.batch_number === 'string') {
+    return value.batch_number;
+  }
+  return undefined;
+}
+
+function relationCategoryName(value: unknown): string | undefined {
+  if (value && typeof value === 'object' && 'categories' in value) {
+    const categories = value.categories;
+    return relationName(categories);
+  }
+  return undefined;
+}
+
 // ========== DASHBOARD STATS (SUPABASE) ==========
 
 export async function getDashboardStatsAsync(departmentId?: string): Promise<DashboardStats> {
@@ -199,7 +228,7 @@ export async function getStockAlertsAsync(departmentId?: string): Promise<StockA
     if (batch.expiry_date) {
       const expiryDate = new Date(batch.expiry_date);
       const daysUntil = Math.ceil((expiryDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-      const productName = (batch.products as { name: string } | null)?.name || 'Produto';
+      const productName = relationName(batch.products) || 'Produto';
       
       if (expiryDate < now) {
         alerts.push({
@@ -275,15 +304,7 @@ export async function getStockItemsAsync(departmentId?: string): Promise<StockIt
   if (error) throw error;
 
   return (data || []).map(item => {
-    const product = item.products as {
-      id: string;
-      name: string;
-      sku: string | null;
-      unit_price: number | null;
-      min_stock: number | null;
-      max_stock: number | null;
-      categories: { name: string } | null;
-    } | null;
+    const product = item.products;
 
     const qty = item.quantity ?? 0;
     const minStock = product?.min_stock ?? 0;
@@ -295,11 +316,11 @@ export async function getStockItemsAsync(departmentId?: string): Promise<StockIt
 
     return {
       product_id: product?.id || '',
-      product_code: product?.sku || '',
-      product_name: product?.name || 'Produto',
-      category_name: product?.categories?.name || 'Geral',
+      product_code: relationSku(product) || '',
+      product_name: relationName(product) || 'Produto',
+      category_name: relationCategoryName(product) || 'Geral',
       department_id: item.department_id,
-      department_name: (item.departments as { name: string } | null)?.name || 'Departamento',
+      department_name: relationName(item.departments) || 'Departamento',
       total_quantity: qty,
       total_value: qty * Number(product?.unit_price || 0),
       stock_minimum: minStock,
@@ -349,14 +370,14 @@ export async function getMovementsAsync(filters?: {
     id: m.id,
     type: m.movement_type as MovementType,
     batch_id: m.batch_id,
-    batch_number: (m.batches as { batch_number: string } | null)?.batch_number,
+    batch_number: relationBatchNumber(m.batches),
     product_id: m.product_id,
-    product_name: (m.products as { name: string; sku: string } | null)?.name,
-    product_code: (m.products as { name: string; sku: string } | null)?.sku,
+    product_name: relationName(m.products),
+    product_code: relationSku(m.products),
     quantity: m.quantity,
     unit_cost: m.unit_price ? Number(m.unit_price) : 0,
     department_id: m.department_id,
-    department_name: (m.departments as { name: string } | null)?.name,
+    department_name: relationName(m.departments),
     supplier_id: null,
     user_id: m.created_by,
     notes: m.notes,
@@ -419,7 +440,7 @@ export async function getProductsAsync(): Promise<Array<{
     name: p.name,
     code: p.sku || '',
     category_id: p.category_id,
-    category_name: (p.categories as { name: string } | null)?.name || 'Geral',
+    category_name: relationName(p.categories) || 'Geral',
     unit_of_measure: p.unit || 'un',
     current_stock: p.current_stock ?? 0,
     min_stock: p.min_stock,
@@ -465,8 +486,8 @@ export async function getBatchesAsync(productId?: string): Promise<Batch[]> {
     return {
       id: b.id,
       product_id: b.product_id,
-      product_name: (b.products as { name: string; sku: string } | null)?.name,
-      product_code: (b.products as { name: string; sku: string } | null)?.sku,
+      product_name: relationName(b.products),
+      product_code: relationSku(b.products),
       brand_id: null,
       brand_name: undefined,
       batch_number: b.batch_number,
@@ -602,8 +623,8 @@ export async function registerPurchaseAsync(data: RegisterPurchaseData): Promise
     batch: {
       id: batch.id,
       product_id: batch.product_id,
-      product_name: (batch.products as { name: string; sku: string } | null)?.name,
-      product_code: (batch.products as { name: string; sku: string } | null)?.sku,
+      product_name: relationName(batch.products),
+      product_code: relationSku(batch.products),
       brand_id: null,
       batch_number: batch.batch_number,
       expiry_date: batch.expiry_date || '',

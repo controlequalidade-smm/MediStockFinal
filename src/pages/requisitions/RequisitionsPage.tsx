@@ -218,8 +218,9 @@ export default function RequisitionsPage() {
       setSelectedProducts([]);
       setProductQuantities({});
       setJustificationText('');
-    } catch (error: any) {
-      toast.error(error.message || 'Erro ao criar requisição');
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Erro ao criar requisição';
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
     }

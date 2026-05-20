@@ -23,6 +23,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { User as SupabaseUser, Session } from '@supabase/supabase-js';
+import type { QueryData } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
 
 type AppRole = Database['public']['Enums']['app_role'] | 'director';
@@ -74,6 +75,17 @@ interface AuthContextType {
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+const userDepartmentsQuery = supabase
+  .from('user_departments')
+  .select(`
+    department_id,
+    is_primary,
+    departments:department_id (
+      id,
+      name
+    )
+  `);
+type UserDepartmentRow = QueryData<typeof userDepartmentsQuery>[number];
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
@@ -134,14 +146,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       let primaryDepartmentId: string | null = null;
       let primaryDepartmentName: string | null = null;
 
-      if (userDepartments && userDepartments.length > 0) {
-        for (const ud of userDepartments) {
+      const departmentRows: UserDepartmentRow[] = userDepartments ?? [];
+      if (departmentRows.length > 0) {
+        for (const ud of departmentRows) {
           departmentIds.push(ud.department_id);
           if (ud.is_primary) {
             primaryDepartmentId = ud.department_id;
-            // Type-safe access to joined department data
-            const dept = ud.departments as unknown as { id: string; name: string } | null;
-            primaryDepartmentName = dept?.name || null;
+            primaryDepartmentName = ud.departments?.name || null;
           }
         }
       }

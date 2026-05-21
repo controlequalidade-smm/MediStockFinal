@@ -125,6 +125,13 @@ export type Database = {
             foreignKeyName: "batches_product_id_fkey"
             columns: ["product_id"]
             isOneToOne: false
+            referencedRelation: "v_integrity_product_stock_vs_departments"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "batches_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
             referencedRelation: "v_stock_reconciliation_product"
             referencedColumns: ["product_id"]
           },
@@ -203,6 +210,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "products"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "department_batch_stock_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "v_integrity_product_stock_vs_departments"
+            referencedColumns: ["product_id"]
           },
           {
             foreignKeyName: "department_batch_stock_product_id_fkey"
@@ -287,6 +301,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "products"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "department_stock_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "v_integrity_product_stock_vs_departments"
+            referencedColumns: ["product_id"]
           },
           {
             foreignKeyName: "department_stock_product_id_fkey"
@@ -768,6 +789,13 @@ export type Database = {
             foreignKeyName: "requisition_items_product_id_fkey"
             columns: ["product_id"]
             isOneToOne: false
+            referencedRelation: "v_integrity_product_stock_vs_departments"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "requisition_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
             referencedRelation: "v_stock_reconciliation_product"
             referencedColumns: ["product_id"]
           },
@@ -777,6 +805,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "requisitions"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "requisition_items_requisition_id_fkey"
+            columns: ["requisition_id"]
+            isOneToOne: false
+            referencedRelation: "v_integrity_requisition_transfer_qty"
+            referencedColumns: ["requisition_id"]
           },
         ]
       }
@@ -941,6 +976,13 @@ export type Database = {
             foreignKeyName: "sale_items_product_id_fkey"
             columns: ["product_id"]
             isOneToOne: false
+            referencedRelation: "v_integrity_product_stock_vs_departments"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "sale_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
             referencedRelation: "v_stock_reconciliation_product"
             referencedColumns: ["product_id"]
           },
@@ -1081,6 +1123,13 @@ export type Database = {
             foreignKeyName: "stock_movements_product_id_fkey"
             columns: ["product_id"]
             isOneToOne: false
+            referencedRelation: "v_integrity_product_stock_vs_departments"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "stock_movements_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
             referencedRelation: "v_stock_reconciliation_product"
             referencedColumns: ["product_id"]
           },
@@ -1175,6 +1224,13 @@ export type Database = {
             foreignKeyName: "transfer_items_product_id_fkey"
             columns: ["product_id"]
             isOneToOne: false
+            referencedRelation: "v_integrity_product_stock_vs_departments"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "transfer_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
             referencedRelation: "v_stock_reconciliation_product"
             referencedColumns: ["product_id"]
           },
@@ -1184,6 +1240,55 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "transfers"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transfer_items_transfer_id_fkey"
+            columns: ["transfer_id"]
+            isOneToOne: false
+            referencedRelation: "v_integrity_orphan_transfers"
+            referencedColumns: ["transfer_id"]
+          },
+          {
+            foreignKeyName: "transfer_items_transfer_id_fkey"
+            columns: ["transfer_id"]
+            isOneToOne: false
+            referencedRelation: "v_integrity_receive_without_dispatch"
+            referencedColumns: ["transfer_id"]
+          },
+          {
+            foreignKeyName: "transfer_items_transfer_id_fkey"
+            columns: ["transfer_id"]
+            isOneToOne: false
+            referencedRelation: "v_integrity_requisition_transfer_qty"
+            referencedColumns: ["transfer_id"]
+          },
+          {
+            foreignKeyName: "transfer_items_transfer_id_fkey"
+            columns: ["transfer_id"]
+            isOneToOne: false
+            referencedRelation: "v_integrity_transfer_dispatch_ledger_gap"
+            referencedColumns: ["transfer_id"]
+          },
+          {
+            foreignKeyName: "transfer_items_transfer_id_fkey"
+            columns: ["transfer_id"]
+            isOneToOne: false
+            referencedRelation: "v_integrity_transfer_group_id_missing"
+            referencedColumns: ["transfer_id"]
+          },
+          {
+            foreignKeyName: "transfer_items_transfer_id_fkey"
+            columns: ["transfer_id"]
+            isOneToOne: false
+            referencedRelation: "v_integrity_transfer_invalid_logistics"
+            referencedColumns: ["transfer_id"]
+          },
+          {
+            foreignKeyName: "transfer_items_transfer_id_fkey"
+            columns: ["transfer_id"]
+            isOneToOne: false
+            referencedRelation: "v_integrity_transfer_receive_ledger_gap"
+            referencedColumns: ["transfer_id"]
           },
         ]
       }
@@ -1240,6 +1345,13 @@ export type Database = {
             isOneToOne: true
             referencedRelation: "requisitions"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transfers_requisition_id_fkey"
+            columns: ["requisition_id"]
+            isOneToOne: true
+            referencedRelation: "v_integrity_requisition_transfer_qty"
+            referencedColumns: ["requisition_id"]
           },
           {
             foreignKeyName: "transfers_source_department_id_fkey"
@@ -1399,6 +1511,13 @@ export type Database = {
             foreignKeyName: "department_batch_stock_product_id_fkey"
             columns: ["product_id"]
             isOneToOne: false
+            referencedRelation: "v_integrity_product_stock_vs_departments"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "department_batch_stock_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
             referencedRelation: "v_stock_reconciliation_product"
             referencedColumns: ["product_id"]
           },
@@ -1450,6 +1569,306 @@ export type Database = {
           },
         ]
       }
+      v_integrity_department_stock_vs_batch: {
+        Row: {
+          batch_stock_sum: number | null
+          delta: number | null
+          department_id: string | null
+          department_stock_qty: number | null
+          product_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "department_stock_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "department_stock_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "department_stock_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "v_integrity_product_stock_vs_departments"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "department_stock_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "v_stock_reconciliation_product"
+            referencedColumns: ["product_id"]
+          },
+        ]
+      }
+      v_integrity_negative_stock: {
+        Row: {
+          product_id: string | null
+          qty: number | null
+          ref_id: string | null
+          source: string | null
+        }
+        Relationships: []
+      }
+      v_integrity_orphan_transfers: {
+        Row: {
+          created_at: string | null
+          requisition_id: string | null
+          status: string | null
+          transfer_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          requisition_id?: string | null
+          status?: string | null
+          transfer_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          requisition_id?: string | null
+          status?: string | null
+          transfer_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transfers_requisition_id_fkey"
+            columns: ["requisition_id"]
+            isOneToOne: true
+            referencedRelation: "requisitions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transfers_requisition_id_fkey"
+            columns: ["requisition_id"]
+            isOneToOne: true
+            referencedRelation: "v_integrity_requisition_transfer_qty"
+            referencedColumns: ["requisition_id"]
+          },
+        ]
+      }
+      v_integrity_product_stock_vs_departments: {
+        Row: {
+          current_stock: number | null
+          delta: number | null
+          department_stock_sum: number | null
+          product_id: string | null
+          product_name: string | null
+        }
+        Relationships: []
+      }
+      v_integrity_receive_without_dispatch: {
+        Row: {
+          product_id: string | null
+          quantity_dispatched: number | null
+          quantity_received: number | null
+          transfer_id: string | null
+          transfer_item_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transfer_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transfer_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "v_integrity_product_stock_vs_departments"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "transfer_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "v_stock_reconciliation_product"
+            referencedColumns: ["product_id"]
+          },
+        ]
+      }
+      v_integrity_requisition_transfer_qty: {
+        Row: {
+          product_id: string | null
+          req_approved: number | null
+          req_dispatched: number | null
+          req_received: number | null
+          requisition_id: string | null
+          requisition_status: string | null
+          tr_approved: number | null
+          tr_dispatched: number | null
+          tr_received: number | null
+          transfer_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "requisition_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "requisition_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "v_integrity_product_stock_vs_departments"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "requisition_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "v_stock_reconciliation_product"
+            referencedColumns: ["product_id"]
+          },
+        ]
+      }
+      v_integrity_transfer_dispatch_ledger_gap: {
+        Row: {
+          gap_qty: number | null
+          ledger_out_qty: number | null
+          product_id: string | null
+          quantity_dispatched: number | null
+          source_department_id: string | null
+          target_department_id: string | null
+          transfer_group_id: string | null
+          transfer_id: string | null
+          transfer_item_id: string | null
+          transfer_status: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transfer_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transfer_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "v_integrity_product_stock_vs_departments"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "transfer_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "v_stock_reconciliation_product"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "transfers_source_department_id_fkey"
+            columns: ["source_department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transfers_target_department_id_fkey"
+            columns: ["target_department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      v_integrity_transfer_group_id_missing: {
+        Row: {
+          status: string | null
+          total_dispatched: number | null
+          total_received: number | null
+          transfer_id: string | null
+        }
+        Relationships: []
+      }
+      v_integrity_transfer_invalid_logistics: {
+        Row: {
+          requisition_id: string | null
+          source_department_id: string | null
+          source_is_central: boolean | null
+          status: string | null
+          target_department_id: string | null
+          target_is_central: boolean | null
+          transfer_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transfers_requisition_id_fkey"
+            columns: ["requisition_id"]
+            isOneToOne: true
+            referencedRelation: "requisitions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transfers_requisition_id_fkey"
+            columns: ["requisition_id"]
+            isOneToOne: true
+            referencedRelation: "v_integrity_requisition_transfer_qty"
+            referencedColumns: ["requisition_id"]
+          },
+          {
+            foreignKeyName: "transfers_source_department_id_fkey"
+            columns: ["source_department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transfers_target_department_id_fkey"
+            columns: ["target_department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      v_integrity_transfer_receive_ledger_gap: {
+        Row: {
+          gap_qty: number | null
+          ledger_in_qty: number | null
+          product_id: string | null
+          quantity_dispatched: number | null
+          quantity_received: number | null
+          transfer_group_id: string | null
+          transfer_id: string | null
+          transfer_item_id: string | null
+          transfer_status: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transfer_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transfer_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "v_integrity_product_stock_vs_departments"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "transfer_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "v_stock_reconciliation_product"
+            referencedColumns: ["product_id"]
+          },
+        ]
+      }
       v_inventory_valuation_department: {
         Row: {
           department_id: string | null
@@ -1470,6 +1889,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "products"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "department_batch_stock_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "v_integrity_product_stock_vs_departments"
+            referencedColumns: ["product_id"]
           },
           {
             foreignKeyName: "department_batch_stock_product_id_fkey"
@@ -1669,6 +2095,44 @@ export type Database = {
         }
         Returns: boolean
       }
+      internal_apply_transfer_ledger_delta: {
+        Args: {
+          _batch_id: string
+          _created_by: string
+          _department_id: string
+          _movement_type: string
+          _notes?: string
+          _product_id: string
+          _quantity: number
+          _transfer_group_id: string
+          _transfer_id: string
+        }
+        Returns: undefined
+      }
+      internal_consume_transfer_delta_ledger: {
+        Args: {
+          _batch_id_hint: string
+          _created_by: string
+          _department_id: string
+          _movement_type: string
+          _notes?: string
+          _product_id: string
+          _quantity: number
+          _transfer_group_id: string
+          _transfer_id: string
+        }
+        Returns: string
+      }
+      internal_resolve_central_department_id: { Args: never; Returns: string }
+      internal_transfer_ledger_qty: {
+        Args: {
+          _movement_type: string
+          _product_id: string
+          _transfer_group_id: string
+          _transfer_id: string
+        }
+        Returns: number
+      }
       is_central_department: {
         Args: { _department_id: string }
         Returns: boolean
@@ -1844,6 +2308,17 @@ export type Database = {
           _user_agent?: string
         }
         Returns: string
+      }
+      rpc_backfill_transfer_ledger_gaps: {
+        Args: { _dry_run?: boolean; _row_limit?: number }
+        Returns: {
+          action: string
+          gap_qty: number
+          message: string
+          movement_type: string
+          product_id: string
+          transfer_id: string
+        }[]
       }
       rpc_finance_close_month: {
         Args: { _department_id: string; _month: string }
@@ -2251,6 +2726,15 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      rpc_run_operational_integrity_checks: {
+        Args: never
+        Returns: {
+          check_code: string
+          details: Json
+          issue_count: number
+          severity: string
+        }[]
       }
       rpc_sale_finalize:
         | {

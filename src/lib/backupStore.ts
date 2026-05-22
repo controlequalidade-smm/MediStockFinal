@@ -7,6 +7,9 @@
 import { supabase } from '@/integrations/supabase/client';
 import { User, Department, Requisition, Transfer, Movement, EventLog, Product, Batch } from '@/types';
 import type { Tables } from '@/integrations/supabase/types';
+import type {
+  DbRequisitionRow,
+} from '@/integrations/supabase/domainTypes';
 import { getAllEventLogs, logBackupCreated, logRestoreExecuted } from './eventLogStore';
 import { resolveRequisitionStatus } from '@/domain/statusRegistry';
 import { getTransfersAsync } from './transferStore';
@@ -138,7 +141,7 @@ export async function createBackup(adminId: string, adminName: string): Promise<
     created_at: m.created_at,
   }));
 
-  const requisitions: Requisition[] = (requisitionsRes.data ?? []).map((r: Tables<'requisitions'>) => ({
+  const requisitions: Requisition[] = (requisitionsRes.data ?? []).map((r: DbRequisitionRow) => ({
     id: r.id,
     department_id: r.department_id,
     status: resolveRequisitionStatus(r.status),

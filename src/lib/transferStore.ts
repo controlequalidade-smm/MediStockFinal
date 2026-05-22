@@ -6,6 +6,7 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import type { QueryData } from '@supabase/supabase-js';
+import type { RpcPayload } from '@/integrations/supabase/domainTypes';
 import { Transfer, TransferItem } from '@/types';
 import {
   resolveTransferStatus,
@@ -26,7 +27,7 @@ export interface TransferRpcItemPayload {
 
 export interface TransferRpcOptions {
   auditReason?: string;
-  payload?: Record<string, unknown>;
+  payload?: RpcPayload;
 }
 
 const TRANSFER_SELECT = `
@@ -59,8 +60,9 @@ const TRANSFER_SELECT = `
 `;
 
 const transferListQuery = supabase.from('transfers').select(TRANSFER_SELECT);
-type TransferRow = QueryData<typeof transferListQuery>[number];
-type TransferItemRow = NonNullable<TransferRow['transfer_items']>[number];
+type RawTransferRow = QueryData<typeof transferListQuery>[number];
+
+type TransferItemRow = NonNullable<RawTransferRow['transfer_items']>[number];
 
 function mapTransferItem(row: TransferItemRow, transferId: string): TransferItem {
   const unitCost = row.batches?.unit_cost != null ? Number(row.batches.unit_cost) : 0;
@@ -80,7 +82,7 @@ function mapTransferItem(row: TransferItemRow, transferId: string): TransferItem
   };
 }
 
-function mapTransferRow(row: TransferRow): Transfer {
+function mapTransferRow(row: RawTransferRow): Transfer {
   const items = (row.transfer_items ?? []).map(i => mapTransferItem(i, row.id));
   return {
     id: row.id,

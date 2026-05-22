@@ -35,6 +35,25 @@ export type ValidationError = {
   message: string;
 };
 
+export const IMPORT_JOB_STATUSES = [
+  'pending',
+  'processing',
+  'completed',
+  'failed',
+] as const;
+
+export type ImportJobStatus =
+  (typeof IMPORT_JOB_STATUSES)[number];
+
+export const IMPORT_JOB_ROW_STATUSES = [
+  'pending',
+  'applied',
+  'failed',
+] as const;
+
+export type ImportJobRowStatus =
+  (typeof IMPORT_JOB_ROW_STATUSES)[number];
+
 export type ParseResult = {
   rows: ImportRow[];
   preview: PreviewRow[];

@@ -1,3 +1,4 @@
+import type { Json } from './types';
 import type { Tables } from '@/integrations/supabase/types';
 
 import type {
@@ -36,3 +37,15 @@ export type DbTransferRow =
  */
 export type DbRequisitionStatus = DbRequisitionRow['status'];
 export type DbTransferStatus = DbTransferRow['status'];
+export type RpcPayload = Record<string, Json | undefined>;
+export type WithCanonicalStatus<
+  T,
+  TStatus extends string,
+> = Omit<T, 'status'> & {
+  status: TStatus;
+};
+export type RequisitionQueryRow<T> =
+  WithCanonicalStatus<T, RequisitionStatus>;
+
+export type TransferQueryRow<T> =
+  WithCanonicalStatus<T, TransferStatus>;

@@ -131,8 +131,9 @@ export const TRANSFER_RPC_TRANSITIONS = {
 } as const;
 
 /** Estados de cabeçalho elegíveis para rpc_transfer_receive (UI guards) */
-export const TRANSFER_RECEIVE_ELIGIBLE_STATUSES =
-  TRANSFER_RPC_TRANSITIONS.receive.header;
+export const TRANSFER_RECEIVE_ELIGIBLE_STATUSES:
+  readonly TransferStatus[] =
+    TRANSFER_RPC_TRANSITIONS.receive.header;
 
 export type TransferReceiveEligibleStatus =
   (typeof TRANSFER_RECEIVE_ELIGIBLE_STATUSES)[number];

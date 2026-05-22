@@ -15,6 +15,11 @@ import {
   TRANSFER_RECEIVE_ELIGIBLE_STATUSES,
   type TransferStatus,
 } from '@/domain/statusRegistry';
+import {
+  dispatchTransferItemsSchema,
+  receiveTransferItemsSchema,
+  transferRpcOptionsSchema,
+} from '@/domain/validation/rpcSchemas';
 import type { TransferFilters } from '@/types';
 
 export type { TransferFilters };
@@ -162,6 +167,11 @@ export async function dispatchTransferAsync(
   items: TransferRpcItemPayload[],
   options?: TransferRpcOptions,
 ): Promise<Transfer> {
+  dispatchTransferItemsSchema.parse(items);
+
+if (options) {
+  transferRpcOptionsSchema.parse(options);
+}
   const dispatchItems = items
     .filter(i => i.quantity_dispatched != null && i.quantity_dispatched >= 0)
     .map(i => ({
@@ -192,6 +202,11 @@ export async function receiveTransferAsync(
   items: TransferRpcItemPayload[],
   options?: TransferRpcOptions,
 ): Promise<Transfer> {
+  receiveTransferItemsSchema.parse(items);
+
+if (options) {
+  transferRpcOptionsSchema.parse(options);
+}
   const receiveItems = items
     .filter(i => i.quantity_received != null && i.quantity_received >= 0)
     .map(i => ({

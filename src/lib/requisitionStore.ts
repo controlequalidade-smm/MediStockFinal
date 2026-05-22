@@ -6,6 +6,7 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import type { QueryData } from '@supabase/supabase-js';
+import type { RpcPayload } from '@/integrations/supabase/domainTypes';
 import { Requisition, RequisitionItem } from '@/types';
 import {
   resolveRequisitionStatus,
@@ -44,7 +45,7 @@ export interface CreateRequisitionData {
 
 export interface RequisitionRpcOptions {
   reason?: string;
-  payload?: Record<string, unknown>;
+  payload?: RpcPayload;
 }
 
 export interface RejectRequisitionOptions extends RequisitionRpcOptions {
@@ -57,7 +58,7 @@ export interface CloseRequisitionRemainingOptions extends RequisitionRpcOptions 
   auditReason?: string;
 }
 
-function mapRequisitionRow(r: RequisitionRow): Requisition {
+function mapRequisitionRow(r: RawRequisitionRow): Requisition {
   const transferRel = r.transfers;
   const transferId = Array.isArray(transferRel)
     ? transferRel[0]?.id ?? null
@@ -119,7 +120,8 @@ const REQUISITION_SELECT = `
 `;
 
 const requisitionListQuery = supabase.from('requisitions').select(REQUISITION_SELECT);
-type RequisitionRow = QueryData<typeof requisitionListQuery>[number];
+type RawRequisitionRow = QueryData<typeof requisitionListQuery>[number];
+
 
 function requisitionRpcError(error: { message?: string; details?: string; hint?: string }): Error {
   return new Error(error.message || error.details || 'Operação de requisição falhou');

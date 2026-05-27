@@ -147,14 +147,18 @@ CREATE OR REPLACE FUNCTION public.rpc_requisition_fulfill(
   _source_department_id uuid,
   _notes text DEFAULT NULL
 )
-RETURNS void
+RETURNS public.requisitions
 LANGUAGE plpgsql
 SECURITY DEFINER
+SET search_path = public
 AS $$
 BEGIN
-  RAISE EXCEPTION 'deprecated RPC - use transfer workflow';
+  RAISE EXCEPTION
+    'rpc_requisition_fulfill is deprecated and blocked in production; use transfer dispatch/receive workflow instead'
+    USING ERRCODE = 'P0001';
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.rpc_requisition_fulfill(uuid, uuid, text)
-FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.rpc_requisition_fulfill(uuid, uuid, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.rpc_requisition_fulfill(uuid, uuid, text) FROM anon;
+REVOKE ALL ON FUNCTION public.rpc_requisition_fulfill(uuid, uuid, text) FROM authenticated;

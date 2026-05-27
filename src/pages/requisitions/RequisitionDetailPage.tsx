@@ -40,7 +40,10 @@ import {
 import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
 import { Requisition } from '@/types';
-import { isRequisitionCloseRemainingEligible } from '@/domain/statusRegistry';
+import {
+  isRequisitionCloseRemainingEligible,
+  type RequisitionStatus,
+} from '@/domain/statusRegistry';
 import {
   getRequisitionByIdAsync,
   submitRequisitionAsync,
@@ -204,19 +207,20 @@ export default function RequisitionDetailPage() {
   const totalRequested = requisition.items.reduce((sum, i) => sum + i.requested_quantity, 0);
   const totalApproved = requisition.items.reduce((sum, i) => sum + (i.approved_quantity ?? 0), 0);
   const totalDelivered = requisition.items.reduce((sum, i) => sum + (i.delivered_quantity ?? 0), 0);
+  const requisitionStatus = requisition.status as RequisitionStatus;
 
   const canSubmit =
-    requisition.status === 'draft' &&
+    requisitionStatus === 'draft' &&
     (requisition.requested_by === user?.id ||
-      isAdminUser ||
-      hasRole(['department_technician', 'manager']));
+     isAdminUser ||
+     hasRole(['department_technician', 'manager']));
 
   const canApprove =
-    requisition.status === 'submitted' &&
+    requisitionStatus === 'submitted' &&
     (isAdminUser || hasRole(['pharmacy_manager', 'manager']));
 
   const canCloseRemaining =
-    isRequisitionCloseRemainingEligible(requisition.status) &&
+    isRequisitionCloseRemainingEligible(requisitionStatus) &&
     (isAdminUser || hasRole(['pharmacy_manager', 'manager']));
 
   return (

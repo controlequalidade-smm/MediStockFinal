@@ -142,129 +142,271 @@ export type TransferReceiveEligibleStatus =
 // Presentation
 // ---------------------------------------------------------------------------
 
-export interface RequisitionStatusPresentation {
-  status: RequisitionStatusResolvable;
+
+export interface RequisitionStatusMeta {
   label: string;
   color: string;
   icon: LucideIcon;
+
+  isOpen: boolean;
+  isTerminal: boolean;
+
+  canCloseRemaining: boolean;
+
+  sortOrder: number;
 }
 
-export interface TransferStatusPresentation {
-  status: TransferStatusResolvable;
-  label: string;
-  icon: LucideIcon;
-  variant: 'default' | 'secondary' | 'destructive' | 'outline';
-}
-
-export const REQUISITION_STATUS_PRESENTATION: Record<
+export const REQUISITION_STATUS_META: Record<
   RequisitionStatus,
-  Omit<RequisitionStatusPresentation, 'status'>
+  RequisitionStatusMeta
 > = {
   draft: {
     label: 'Rascunho',
     color: 'bg-muted text-muted-foreground',
     icon: FileText,
+  
+    isOpen: true,
+    isTerminal: false,
+  
+    canCloseRemaining: false,
+  
+    sortOrder: 1,
   },
+
   submitted: {
     label: 'Submetida',
     color: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200',
     icon: Clock,
+  
+    isOpen: true,
+    isTerminal: false,
+  
+    canCloseRemaining: false,
+  
+    sortOrder: 2,
   },
+
   approved: {
     label: 'Aprovada',
     color: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
     icon: CheckCircle2,
+  
+    isOpen: true,
+    isTerminal: false,
+  
+    canCloseRemaining: false,
+  
+    sortOrder: 3,
   },
+
   rejected: {
     label: 'Rejeitada',
     color: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200',
     icon: XCircle,
+  
+    isOpen: false,
+    isTerminal: true,
+  
+    canCloseRemaining: false,
+  
+    sortOrder: 99,
   },
+
   partially_fulfilled: {
     label: 'Parcialmente cumprida',
     color: 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200',
     icon: Package,
+  
+    isOpen: true,
+    isTerminal: false,
+  
+    canCloseRemaining: true,
+  
+    sortOrder: 4,
   },
+
   fulfilled: {
     label: 'Cumprida',
     color: 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200',
     icon: Package,
+  
+    isOpen: false,
+    isTerminal: false,
+  
+    canCloseRemaining: true,
+  
+    sortOrder: 5,
   },
+
   partially_received: {
     label: 'Parcialmente recebida',
     color: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900 dark:text-cyan-200',
     icon: Truck,
+  
+    isOpen: true,
+    isTerminal: false,
+  
+    canCloseRemaining: true,
+  
+    sortOrder: 6,
   },
+
   received: {
     label: 'Recebida',
     color: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200',
     icon: CheckCircle2,
+  
+    isOpen: false,
+    isTerminal: true,
+  
+    canCloseRemaining: false,
+  
+    sortOrder: 7,
   },
+
   cancelled: {
     label: 'Cancelada',
     color: 'bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200',
     icon: Ban,
+  
+    isOpen: false,
+    isTerminal: true,
+  
+    canCloseRemaining: false,
+  
+    sortOrder: 100,
   },
+
 };
 
-export const TRANSFER_STATUS_PRESENTATION: Record<
+export interface TransferStatusMeta {
+  label: string;
+  icon: LucideIcon;
+  variant: 'default' | 'secondary' | 'destructive' | 'outline';
+
+  isInTransit: boolean;
+  isTerminal: boolean;
+
+  receiveEligible: boolean;
+
+  sortOrder: number;
+}
+
+export const TRANSFER_STATUS_META: Record<
   TransferStatus,
-  Omit<TransferStatusPresentation, 'status'>
+  TransferStatusMeta
 > = {
   draft: {
     label: 'Rascunho',
     icon: FileText,
     variant: 'secondary',
+
+    isInTransit: true,
+    isTerminal: false,
+
+    receiveEligible: true,
+
+    sortOrder: 1,
   },
+
   dispatched: {
     label: 'Despachada',
     icon: Truck,
     variant: 'default',
+
+    isInTransit: true,
+    isTerminal: false,
+
+    receiveEligible: true,
+
+    sortOrder: 2,
   },
+
   partially_received: {
     label: 'Parcialmente recebida',
     icon: Package,
     variant: 'outline',
+
+    isInTransit: true,
+    isTerminal: false,
+
+    receiveEligible: true,
+
+    sortOrder: 3,
   },
+
   received: {
     label: 'Recebida',
     icon: CheckCircle2,
     variant: 'default',
+
+    isInTransit: false,
+    isTerminal: true,
+
+    receiveEligible: false,
+
+    sortOrder: 4,
   },
+
   rejected: {
     label: 'Rejeitada',
     icon: XCircle,
     variant: 'destructive',
+
+    isInTransit: false,
+    isTerminal: true,
+
+    receiveEligible: false,
+
+    sortOrder: 99,
   },
+
   cancelled: {
     label: 'Cancelada',
     icon: Ban,
     variant: 'secondary',
+
+    isInTransit: false,
+    isTerminal: true,
+
+    receiveEligible: false,
+
+    sortOrder: 100,
   },
 };
 
-const UNKNOWN_REQUISITION_PRESENTATION: Omit<
-  RequisitionStatusPresentation,
-  'status'
-> = {
+const UNKNOWN_REQUISITION_META: RequisitionStatusMeta = {
   label: 'Desconhecido',
   color: 'bg-orange-100 text-orange-900 dark:bg-orange-950 dark:text-orange-200',
   icon: AlertTriangle,
+
+  isOpen: false,
+  isTerminal: false,
+
+  canCloseRemaining: false,
+
+  sortOrder: 999,
 };
 
-const UNKNOWN_TRANSFER_PRESENTATION: Omit<TransferStatusPresentation, 'status'> =
-  {
-    label: 'Desconhecido',
-    icon: AlertTriangle,
-    variant: 'outline',
-  };
+const UNKNOWN_TRANSFER_META: TransferStatusMeta = {
+  label: 'Desconhecido',
+  icon: AlertTriangle,
+  variant: 'outline',
+
+  isInTransit: false,
+  isTerminal: false,
+
+  receiveEligible: false,
+
+  sortOrder: 999,
+};
 
 export const REQUISITION_STATUS_FILTER_OPTIONS: readonly {
   value: RequisitionStatus;
   label: string;
 }[] = REQUISITION_STATUSES.map(value => ({
   value,
-  label: REQUISITION_STATUS_PRESENTATION[value].label,
+  label: REQUISITION_STATUS_META[value].label,
 }));
 
 export const TRANSFER_STATUS_TAB_OPTIONS: readonly {
@@ -274,7 +416,7 @@ export const TRANSFER_STATUS_TAB_OPTIONS: readonly {
   { value: 'all', label: 'Todas' },
   ...TRANSFER_STATUSES.map(value => ({
     value,
-    label: TRANSFER_STATUS_PRESENTATION[value].label,
+    label: TRANSFER_STATUS_META[value].label,
   })),
 ];
 
@@ -365,6 +507,20 @@ export function normalizeRequisitionStatus(
   return undefined;
 }
 
+export function parseRequisitionStatus(
+  raw: string | null | undefined,
+): RequisitionStatus {
+  const normalized = normalizeRequisitionStatus(raw);
+
+  if (!normalized) {
+    throw new Error(
+      `Invalid requisition status received from persistence layer: ${String(raw)}`,
+    );
+  }
+
+  return normalized;
+}
+
 export function normalizeTransferStatus(
   raw: string | null | undefined,
 ): TransferStatus | undefined {
@@ -379,6 +535,20 @@ export function normalizeTransferStatus(
   if (isTransferStatus(trimmed)) return trimmed;
   warnUnknownStatus('transfer', trimmed);
   return undefined;
+}
+
+export function parseTransferStatus(
+  raw: string | null | undefined,
+): TransferStatus {
+  const normalized = normalizeTransferStatus(raw);
+
+  if (!normalized) {
+    throw new Error(
+      `Invalid transfer status received from persistence layer: ${String(raw)}`,
+    );
+  }
+
+  return normalized;
 }
 
 /** Model/UI field: canonical status or explicit unknown sentinel */
@@ -398,41 +568,37 @@ export function resolveTransferStatus(
 // Presentation helpers
 // ---------------------------------------------------------------------------
 
-export function getRequisitionStatusPresentation(
+export function getRequisitionStatusMeta(
   raw: string | null | undefined,
-): RequisitionStatusPresentation {
+): RequisitionStatusMeta {
   if (raw === UNKNOWN_REQUISITION_STATUS) {
     return {
-      status: UNKNOWN_REQUISITION_STATUS,
-      ...UNKNOWN_REQUISITION_PRESENTATION,
+      ...UNKNOWN_REQUISITION_META,
     };
   }
   const canonical = normalizeRequisitionStatus(raw);
   if (canonical) {
-    return { status: canonical, ...REQUISITION_STATUS_PRESENTATION[canonical] };
+    return REQUISITION_STATUS_META[canonical];
   }
   return {
-    status: UNKNOWN_REQUISITION_STATUS,
-    ...UNKNOWN_REQUISITION_PRESENTATION,
+    ...UNKNOWN_REQUISITION_META,
   };
 }
 
-export function getTransferStatusPresentation(
+export function getTransferStatusMeta(
   raw: string | null | undefined,
-): TransferStatusPresentation {
+): TransferStatusMeta {
   if (raw === UNKNOWN_TRANSFER_STATUS) {
     return {
-      status: UNKNOWN_TRANSFER_STATUS,
-      ...UNKNOWN_TRANSFER_PRESENTATION,
+      ...UNKNOWN_TRANSFER_META,
     };
   }
   const canonical = normalizeTransferStatus(raw);
   if (canonical) {
-    return { status: canonical, ...TRANSFER_STATUS_PRESENTATION[canonical] };
+    return TRANSFER_STATUS_META[canonical];
   }
   return {
-    status: UNKNOWN_TRANSFER_STATUS,
-    ...UNKNOWN_TRANSFER_PRESENTATION,
+    ...UNKNOWN_TRANSFER_META,
   };
 }
 
@@ -482,4 +648,20 @@ export function isInTransitTransferStatus(
   return (
     canonical != null && IN_TRANSIT_TRANSFER_STATUSES.includes(canonical)
   );
+}
+
+// ---------------------------------------------------------------------------
+// Operational action helpers
+// ---------------------------------------------------------------------------
+
+export function canSubmitRequisition(
+  status: RequisitionStatusResolvable,
+): boolean {
+  return status === 'draft';
+}
+
+export function canApproveRequisition(
+  status: RequisitionStatusResolvable,
+): boolean {
+  return status === 'submitted';
 }

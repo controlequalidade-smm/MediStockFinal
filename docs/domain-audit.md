@@ -240,8 +240,8 @@ Não há `switch(status)` extensivos; o padrão é `===` e `includes()`.
 
 | Local | Cobertura | Gap |
 |-------|-----------|-----|
-| `REQUISITION_STATUS_PRESENTATION` | 9/9 | Completo para badge |
-| `TRANSFER_STATUS_PRESENTATION` | 6/6 | Completo para badge |
+| `REQUISITION_STATUS_META` | 9/9 | Completo para badge |
+| `TRANSFER_STATUS_META` | 6/6 | Completo para badge |
 | `RequisitionDetailPage` actions | `draft`, `submitted`, CLOSE set | Sem ramo `rejected`/`received` read-only OK |
 | `transferStore.canDispatch` | `draft`, `dispatched` | Não verifica `rejected/cancelled` |
 | `transferStore.canReceive` | `draft`, `dispatched`, `partially_received` | Não exclui `rejected/cancelled/received` explicitamente |
@@ -263,9 +263,9 @@ Não há `switch(status)` extensivos; o padrão é `===` e `includes()`.
 
 ## 10. Status sem badge/label
 
-Todos os valores em `RequisitionStatus` e `TransferStatus` têm entrada em `*_STATUS_PRESENTATION`.
+Todos os valores em `RequisitionStatus` e `TransferStatus` têm entrada em `*_STATUS_META`.
 
-**Gap:** valores **inválidos** ou **legacy não mapeados** (`completed`, typos) recebem label “Desconhecido” via fallback parcial (só quando passam por `get*Presentation`; `normalize` mapeia para `draft` antes).
+**Gap:** valores **inválidos** ou **legacy não mapeados** (`completed`, typos) recebem label “Desconhecido” via fallback parcial (só quando passam por `get*meta`; `normalize` mapeia para `draft` antes).
 
 ---
 

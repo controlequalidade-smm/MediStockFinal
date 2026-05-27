@@ -3,13 +3,13 @@
 // Fase 3.3: public.transfers + transfer_items + RPC dispatch/receive
 // stock_movements = ledger apenas (não é entidade Transfer)
 // ============================================
-
+import type { DbTransferStatus } from '@/integrations/supabase/domainTypes';
 import { supabase } from '@/integrations/supabase/client';
 import type { QueryData } from '@supabase/supabase-js';
 import type { RpcPayload } from '@/integrations/supabase/domainTypes';
 import { Transfer, TransferItem } from '@/types';
 import {
-  resolveTransferStatus,
+  parseTransferStatus,
   normalizeTransferStatus,
   IN_TRANSIT_TRANSFER_STATUSES,
   TRANSFER_RECEIVE_ELIGIBLE_STATUSES,
@@ -67,6 +67,11 @@ const TRANSFER_SELECT = `
 const transferListQuery = supabase.from('transfers').select(TRANSFER_SELECT);
 type RawTransferRow = QueryData<typeof transferListQuery>[number];
 
+type TransferRow =
+  Omit<RawTransferRow, 'status'> & {
+    status: DbTransferStatus;
+  };
+
 type TransferItemRow = NonNullable<RawTransferRow['transfer_items']>[number];
 
 function mapTransferItem(row: TransferItemRow, transferId: string): TransferItem {
@@ -95,7 +100,7 @@ function mapTransferRow(row: RawTransferRow): Transfer {
     from_department_name: row.source_department?.name,
     to_department_id: row.target_department_id,
     to_department_name: row.target_department?.name,
-    status: resolveTransferStatus(row.status),
+    status: parseTransferStatus(row.status),
     requisition_id: row.requisition_id,
     notes: null,
     created_by: row.created_by,

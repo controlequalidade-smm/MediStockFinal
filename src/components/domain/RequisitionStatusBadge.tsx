@@ -1,18 +1,26 @@
 import { Badge } from '@/components/ui/badge';
-import { getRequisitionStatusPresentation } from '@/domain/statusRegistry';
+
+import {
+  getRequisitionStatusMeta,
+} from '@/domain/statusRegistry';
 
 interface RequisitionStatusBadgeProps {
   status: string | null | undefined;
   className?: string;
 }
 
-export function RequisitionStatusBadge({ status, className }: RequisitionStatusBadgeProps) {
-  const cfg = getRequisitionStatusPresentation(status);
-  const Icon = cfg.icon;
+export function RequisitionStatusBadge({
+  status,
+  className,
+}: RequisitionStatusBadgeProps) {
+  const meta = getRequisitionStatusMeta(status);
+
+  const Icon = meta.icon;
+
   return (
-    <Badge className={className ?? cfg.color}>
-      <Icon className="h-3 w-3 mr-1" />
-      {cfg.label}
+    <Badge className={className ?? meta.color}>
+      <Icon className="mr-1 h-3 w-3" />
+      {meta.label}
     </Badge>
   );
 }

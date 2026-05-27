@@ -3,13 +3,13 @@
 // FONTE ÚNICA DE VERDADE: Supabase
 // Fase 3.2: transições via RPC (authority no backend)
 // ===========================================
-
+import type { DbRequisitionStatus } from '@/integrations/supabase/domainTypes';
 import { supabase } from '@/integrations/supabase/client';
 import type { QueryData } from '@supabase/supabase-js';
 import type { RpcPayload } from '@/integrations/supabase/domainTypes';
 import { Requisition, RequisitionItem } from '@/types';
 import {
-  resolveRequisitionStatus,
+  parseRequisitionStatus,
   normalizeRequisitionStatus,
   OPEN_REQUISITION_STATUSES,
   type RequisitionStatus,
@@ -68,7 +68,7 @@ function mapRequisitionRow(r: RawRequisitionRow): Requisition {
     id: r.id,
     department_id: r.department_id,
     department_name: r.departments?.name,
-    status: resolveRequisitionStatus(r.status),
+    status: parseRequisitionStatus(r.status),
     requested_by: r.requester_id,
     requested_by_name: undefined,
     approved_by: r.approved_by ?? null,
@@ -122,6 +122,10 @@ const REQUISITION_SELECT = `
 const requisitionListQuery = supabase.from('requisitions').select(REQUISITION_SELECT);
 type RawRequisitionRow = QueryData<typeof requisitionListQuery>[number];
 
+type RequisitionRow =
+  Omit<RawRequisitionRow, 'status'> & {
+    status: DbRequisitionStatus;
+  };
 
 function requisitionRpcError(error: { message?: string; details?: string; hint?: string }): Error {
   return new Error(error.message || error.details || 'Operação de requisição falhou');

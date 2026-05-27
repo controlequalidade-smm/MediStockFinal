@@ -1,18 +1,29 @@
 import { Badge } from '@/components/ui/badge';
-import { getTransferStatusPresentation } from '@/domain/statusRegistry';
+
+import {
+  getTransferStatusMeta,
+} from '@/domain/statusRegistry';
 
 interface TransferStatusBadgeProps {
   status: string | null | undefined;
   className?: string;
 }
 
-export function TransferStatusBadge({ status, className }: TransferStatusBadgeProps) {
-  const cfg = getTransferStatusPresentation(status);
-  const Icon = cfg.icon;
+export function TransferStatusBadge({
+  status,
+  className,
+}: TransferStatusBadgeProps) {
+  const meta = getTransferStatusMeta(status);
+
+  const Icon = meta.icon;
+
   return (
-    <Badge variant={cfg.variant} className={className}>
-      <Icon className="h-3 w-3 mr-1" />
-      {cfg.label}
+    <Badge
+      variant={meta.variant}
+      className={className}
+    >
+      <Icon className="mr-1 h-3 w-3" />
+      {meta.label}
     </Badge>
   );
 }

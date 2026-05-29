@@ -243,7 +243,7 @@ export async function submitRequisitionAsync(
 }
 
 /**
- * Aprova requisição submetida. O RPC define quantity_approved = pedido e cria transfer draft.
+ * Aprova requisição submetida. quantity_approved é congelado no submit; approve cria transfer draft.
  * Ajustes parciais por item exigiriam extensão futura do RPC (não UPDATE directo na UI).
  */
 export async function approveRequisitionAsync(

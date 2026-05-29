@@ -28,3 +28,15 @@ export const canManageUsers = (role: Role) => inRoles(role, ['super_admin']);
 export const canManageDepartmentFeatures = (role: Role) => inRoles(role, ['super_admin']);
 
 export const canAccessAuditEvents = (role: Role) => inRoles(role, ['super_admin', 'director', 'admin', 'manager']);
+
+/** Criação de requisições (draft): departamentos pedem; farmácia não cria. */
+export const canCreateRequisition = (role: Role) =>
+  inRoles(role, ['super_admin', 'admin', 'manager', 'department_technician']);
+
+/** Escolha manual de departamento ao criar requisição. */
+export const canSelectRequisitionDepartment = (role: Role) =>
+  inRoles(role, ['super_admin', 'admin', 'manager']);
+
+/** Técnico de departamento: departamento fixo via primary_department_id. */
+export const usesPrimaryDepartmentForRequisition = (role: Role) =>
+  role === 'department_technician';

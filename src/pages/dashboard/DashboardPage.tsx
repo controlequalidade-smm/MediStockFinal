@@ -33,6 +33,7 @@ import {
 } from '@/lib/stockStore';
 import { supabase } from '@/integrations/supabase/client';
 import { getInTransitTransfersCountAsync } from '@/lib/transferStore';
+import { canCreateRequisition } from '@/lib/permissions';
 
 export default function DashboardPage() {
   const { user, hasRole } = useAuth();
@@ -46,6 +47,7 @@ export default function DashboardPage() {
   const [inTransitTransfersCount, setInTransitTransfersCount] = useState(0);
   
   const isDepartmentTechnician = user?.role === 'department_technician';
+  const showCreateRequisition = canCreateRequisition(user?.role);
   const userDepartmentName = user?.primary_department_name;
   const userDepartmentId = user?.primary_department_id;
 
@@ -411,12 +413,14 @@ export default function DashboardPage() {
                 <span>Nova Saída</span>
               </Link>
             </Button>
-            <Button variant="outline" className="h-auto py-4 flex-col gap-2" asChild>
-              <Link to="/requisitions">
-                <ArrowRightLeft className="h-5 w-5 text-primary" />
-                <span>Nova Requisição</span>
-              </Link>
-            </Button>
+            {showCreateRequisition && (
+              <Button variant="outline" className="h-auto py-4 flex-col gap-2" asChild>
+                <Link to="/requisitions">
+                  <ArrowRightLeft className="h-5 w-5 text-primary" />
+                  <span>Nova Requisição</span>
+                </Link>
+              </Button>
+            )}
             {!isDepartmentTechnician && (
               <Button variant="outline" className="h-auto py-4 flex-col gap-2" asChild>
                 <Link to="/transfers">

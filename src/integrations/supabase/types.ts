@@ -2487,6 +2487,43 @@ export type Database = {
               isSetofReturn: false
             }
           }
+      rpc_requisition_create: {
+        Args: { _department_id: string; _items: Json; _notes?: string; _payload?: Json }
+        Returns: {
+          approved_at: string | null
+          approved_by: string | null
+          closed_at: string | null
+          closed_by: string | null
+          closed_reason: string | null
+          closure_comment: string | null
+          closure_reason: string | null
+          created_at: string
+          department_id: string
+          fulfilled_at: string | null
+          fulfilled_by: string | null
+          id: string
+          is_proactive: boolean
+          notes: string | null
+          received_at: string | null
+          received_by: string | null
+          rejected_at: string | null
+          rejected_by: string | null
+          rejected_comment: string | null
+          rejected_reason: string | null
+          rejection_reason: string | null
+          requester_id: string
+          status: string
+          submitted_at: string | null
+          submitted_by: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "requisitions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       rpc_requisition_close_remaining:
         | {
             Args: {

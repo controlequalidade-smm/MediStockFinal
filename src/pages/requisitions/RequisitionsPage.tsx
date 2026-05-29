@@ -59,6 +59,11 @@ import {
 } from '@/lib/requisitionStore';
 import { getDepartmentsAsync } from '@/lib/stockStore';
 import { isAdminRole } from '@/lib/departmentAccessControl';
+import {
+  canCreateRequisition,
+  canSelectRequisitionDepartment,
+  usesPrimaryDepartmentForRequisition,
+} from '@/lib/permissions';
 import { toast } from 'sonner';
 import {
   isCanonicalRequisitionStatus,
@@ -71,7 +76,7 @@ type RequisitionStatusFilter = 'all' | RequisitionStatus;
 import { RequisitionStatusBadge } from '@/components/domain/RequisitionStatusBadge';
 
 export default function RequisitionsPage() {
-  const { user, hasRole } = useAuth();
+  const { user } = useAuth();
   const [statusFilter, setStatusFilter] = useState<RequisitionStatusFilter>('all');
   const [departmentFilter, setDepartmentFilter] = useState<string>('all');
   const [dateFromFilter, setDateFromFilter] = useState<string>('');
@@ -94,17 +99,19 @@ export default function RequisitionsPage() {
   
   // Verificar se utilizador é admin/super_admin
   const isAdminUser = user ? isAdminRole(user.role) : false;
-  
+  const showCreateRequisition = canCreateRequisition(user?.role);
+  const showDepartmentSelector = canSelectRequisitionDepartment(user?.role);
+  const usePrimaryDepartment = usesPrimaryDepartmentForRequisition(user?.role);
+
   // Modal para nova requisição
   const [showNewRequisitionDialog, setShowNewRequisitionDialog] = useState(false);
   const [selectedDepartmentForNew, setSelectedDepartmentForNew] = useState<string>('');
   const [selectedProducts, setSelectedProducts] = useState<string[]>([]);
   const [productQuantities, setProductQuantities] = useState<Record<string, number>>({});
   const [justificationText, setJustificationText] = useState('');
-  
-  // Auto-definir departamento para não-admins
-  const effectiveDepartmentForNew = isAdminUser 
-    ? selectedDepartmentForNew 
+
+  const departmentIdForNewRequisition = showDepartmentSelector
+    ? selectedDepartmentForNew
     : user?.primary_department_id ?? '';
   
   // Departamentos não-centrais
@@ -182,11 +189,21 @@ export default function RequisitionsPage() {
 
   // Create new requisition
   const handleCreateRequisition = async () => {
-    if (!user || !effectiveDepartmentForNew) {
-      toast.error('Seleccione um departamento');
+    if (!user) {
       return;
     }
-    
+
+    if (!departmentIdForNewRequisition) {
+      if (usePrimaryDepartment) {
+        toast.error(
+          'O seu utilizador não tem departamento associado. Contacte o administrador.',
+        );
+      } else {
+        toast.error('Seleccione um departamento');
+      }
+      return;
+    }
+
     if (selectedProducts.length === 0) {
       toast.error('Seleccione pelo menos um produto');
       return;
@@ -200,7 +217,7 @@ export default function RequisitionsPage() {
       }));
       
       await createRequisitionAsync({
-        department_id: effectiveDepartmentForNew,
+        department_id: departmentIdForNewRequisition,
         requester_id: user.id,
         items,
         notes: justificationText || undefined,
@@ -275,10 +292,10 @@ export default function RequisitionsPage() {
         
         <div className="flex gap-2">
           {/* Create requisition button */}
-          {(hasRole(['super_admin', 'admin', 'pharmacy_manager']) || user?.primary_department_id) && (
+          {showCreateRequisition && (
             <Button
               onClick={() => setShowNewRequisitionDialog(true)}
-              title="Criação em draft requer rpc_requisition_create (ainda não disponível)"
+              title="Criação de draft via rpc_requisition_create"
             >
               <Plus className="h-4 w-4 mr-2" />
               Nova Requisição
@@ -500,7 +517,7 @@ export default function RequisitionsPage() {
           </DialogHeader>
           
           <div className="space-y-4">
-            {isAdminUser && (
+            {showDepartmentSelector && (
               <div>
                 <Label>Departamento</Label>
                 <Select value={selectedDepartmentForNew} onValueChange={setSelectedDepartmentForNew}>
@@ -515,6 +532,15 @@ export default function RequisitionsPage() {
                     ))}
                   </SelectContent>
                 </Select>
+              </div>
+            )}
+
+            {usePrimaryDepartment && (
+              <div className="rounded-md border bg-muted/40 px-3 py-2">
+                <Label className="text-xs text-muted-foreground">Departamento</Label>
+                <p className="text-sm font-medium">
+                  {user?.primary_department_name ?? 'Departamento não configurado'}
+                </p>
               </div>
             )}
             

@@ -202,17 +202,25 @@ export async function getRequisitionStatsAsync(): Promise<RequisitionStats> {
   };
 }
 
-// ========== CREATE (blocked — sem RPC de criação na BD) ==========
+// ========== CREATE (authority: backend RPC) ==========
 
-/**
- * Criação de requisições em draft: RLS bloqueia INSERT directo; não existe ainda
- * `rpc_requisition_create` no backend. Débito técnico documentado para fase posterior.
- */
-export async function createRequisitionAsync(_data: CreateRequisitionData): Promise<Requisition> {
-  throw new Error(
-    'Criação de requisições requer RPC de draft no backend (ainda não disponível). ' +
-      'Contacte o administrador ou aguarde migração rpc_requisition_create.',
-  );
+export async function createRequisitionAsync(data: CreateRequisitionData): Promise<Requisition> {
+  const { data: created, error } = await supabase.rpc('rpc_requisition_create', {
+    _department_id: data.department_id,
+    _items: data.items.map(item => ({
+      product_id: item.product_id,
+      quantity: item.quantity,
+    })),
+    _notes: data.notes ?? null,
+    _payload: {},
+  });
+
+  if (error) throw requisitionRpcError(error);
+  if (!created?.id) throw new Error('Falha ao criar requisição');
+
+  const refreshed = await getRequisitionByIdAsync(created.id);
+  if (!refreshed) throw new Error('Requisição não encontrada após criação');
+  return refreshed;
 }
 
 // ========== RPC TRANSITIONS (authority: backend) ==========
@@ -235,7 +243,7 @@ export async function submitRequisitionAsync(
 }
 
 /**
- * Aprova requisição submetida. O RPC define quantity_approved = pedido e cria transfer draft.
+ * Aprova requisição submetida. quantity_approved é congelado no submit; approve cria transfer draft.
  * Ajustes parciais por item exigiriam extensão futura do RPC (não UPDATE directo na UI).
  */
 export async function approveRequisitionAsync(

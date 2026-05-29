@@ -384,8 +384,16 @@ BEGIN
 END;
 $$;
 
-COMMENT ON FUNCTION public.rpc_requisition_submit IS
+COMMENT ON FUNCTION public.rpc_requisition_submit(
+  uuid,
+  text,
+  jsonb
+) IS
   'Draft → submitted: freezes quantity_approved from quantity_requested (draft-only item edit), then updates header.';
 
-COMMENT ON FUNCTION public.rpc_requisition_approve IS
+COMMENT ON FUNCTION public.rpc_requisition_approve(
+  uuid,
+  text,
+  jsonb
+) IS
   'Submitted → approved: reads frozen quantity_approved; creates/syncs transfer; does not mutate requisition_items.';
